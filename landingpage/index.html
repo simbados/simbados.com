@@ -11,12 +11,16 @@
   <meta property="og:title" content="Simbados — Sandboxes &amp; Supply-Chain Security">
   <meta property="og:description" content="Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is a sandbox too: try to break it.">
   <meta property="og:url" content="https://simbados.com/">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/style.css?v=3">
-  <noscript><link rel="stylesheet" href="/noscript.css?v=3"></noscript>
-  <link rel="modulepreload" href="/scene.js?v=3">
-  <script type="module" src="/attacks.js?v=3"></script>
+  <meta property="og:image" content="https://simbados.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Simbados — I build tools that keep untrusted code in its place. Sandboxes and supply-chain security for AI-driven development.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+  <link rel="stylesheet" href="/style.css?v=4">
+  <noscript><link rel="stylesheet" href="/noscript.css?v=4"></noscript>
+  <link rel="modulepreload" href="/scene.js?v=4">
+  <script type="module" src="/attacks.js?v=4"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -37,8 +41,19 @@
     <button id="send"><b>Send data to a stranger</b><span>Post a message to a collector</span></button>
     <button id="inject"><b>Inject some code</b><span>Slip a script into the page</span></button>
     <button id="pixel"><b>Plant a spy pixel</b><span>Tell someone who is reading</span></button>
+    <button id="domxss"><b>Inject raw HTML</b><span>Write untrusted HTML to DOM</span></button>
   </div>
-  <ul id="log" aria-live="polite" aria-label="Blocked attempts log" tabindex="0"><li id="empty">No attempts yet. The walls are fresh.</li></ul>
+  <ul id="log" aria-live="polite" aria-label="Blocked attempts log" tabindex="0"><li id="empty"><b>No attempts yet.</b><span>Click any sign above, or watch the blocks in DevTools.</span><code>Walls: fresh</code></li></ul>
+  <details class="hardening">
+    <summary>Inspect this page's hardening</summary>
+    <dl>
+      <div><dt>Content Security Policy</dt><dd><code>default-src 'none'</code>, <code>base-uri 'none'</code>, <code>object-src 'none'</code>, <code>frame-ancestors 'none'</code>, <code>require-trusted-types-for 'script'</code></dd></div>
+      <div><dt>Process &amp; origin isolation</dt><dd><code>COOP: same-origin</code>, <code>COEP: require-corp</code>, <code>CORP: same-origin</code>, <code>Origin-Agent-Cluster: ?1</code></dd></div>
+      <div><dt>Transport &amp; DNS</dt><dd><code>HSTS preload</code>, TLS 1.3 (<code>X25519MLKEM768</code>), DNSSEC, CAA</dd></div>
+      <div><dt>Email &amp; surface area</dt><dd>SPF <code>-all</code>, DKIM, DMARC <code>p=reject</code>, 22-API <code>Permissions-Policy</code>, <code>Referrer-Policy: no-referrer</code></dd></div>
+      <div><dt>Footprint</dt><dd>0 runtime dependencies, 0 cookies, 0 third-party scripts — <a href="https://github.com/simbados/simbados.com/blob/main/landingpage/_headers"><code>_headers</code></a> · <a href="/.well-known/security.txt"><code>security.txt</code></a></dd></div>
+    </dl>
+  </details>
 </div></section>
 <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><div class="hint" id="hint" hidden aria-hidden="true"><i class="trail"></i><svg viewBox="0 0 70 80"><defs><g id="hand"><rect x="20" y="4" width="12" height="42" rx="6"/><rect x="32" y="23" width="11" height="24" rx="5.5"/><rect x="43" y="26" width="10" height="22" rx="5"/><rect x="53" y="30" width="9" height="19" rx="4.5"/><path d="M20 38H62V54Q62 74 44 74H37Q27 74 21 64L9 48Q5 42 10 39Q15 37 20 45Z"/></g></defs><use href="#hand" class="line"/><use href="#hand" class="skin"/><path class="fold" d="M32 30V46M43 32V46M53 35V46"/></svg><b><span class="touch">Swipe to smash</span><span class="mouse">Drag to smash</span></b></div><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 <section class="band sb" id="work"><div class="in">
@@ -54,8 +69,8 @@
     <circle cx="244" cy="222" r="8" fill="#f6f8f3"/><circle cx="276" cy="222" r="8" fill="#f6f8f3"/><circle cx="246" cy="224" r="3.5" fill="#143238"/><circle cx="278" cy="224" r="3.5" fill="#143238"/>
   </svg></div>
   <div class="pair">
-  <div><h3>sb</h3><p>Go CLI that wraps any command or install script in a default-deny macOS Seatbelt (<code>sandbox-exec</code>) profile. Composable JSON policies control filesystem paths, executables and network access — with an optional vigilant prompt before anything runs.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
   <div><h3>sandbox-templates</h3><p>Isolated Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>) for Claude Code, Codex and Antigravity. Enforces per-project domain egress allowlists, proxy-injected credentials so agents never see raw keys, host file locks and mandatory dependency checks via <code>deps.dev</code> before installing packages.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
+  <div><h3>sb</h3><p>Go CLI that wraps any command or install script in a default-deny macOS Seatbelt (<code>sandbox-exec</code>) profile. Composable JSON policies control filesystem paths, executables and network access — with an optional vigilant prompt before anything runs.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
   </div>
 </div></section>
 <section class="band views"><div class="in">

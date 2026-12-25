@@ -525,6 +525,7 @@ const FLIGHTS = {
   coconut: { wall: 1, from: .5, to: .32, lift: .22, frames: 46, reach: 17, weight: .85, spin: -.13 },
   gull: { wall: 0, from: .3, to: .34, lift: .03, frames: 54, reach: 30, weight: .6, spin: 0 },
   bottle: { wall: 1, inside: true, to: .36, lift: .3, frames: 48, reach: 26, weight: .7 },
+  anchor: { wall: 1, from: .2, to: .54, lift: .1, frames: 36, reach: 19, weight: .9, spin: -.09 },
 };
 
 // Sends a shot along an arc that ends exactly at x, y after the given number of steps.
@@ -926,6 +927,18 @@ const shapes = {
     g.fill();
     box('#e98069', 25, -6, 9, 4);
     box('#143238', 20, -9, 3, 3);
+  },
+  anchor() {
+    box('#38535a', -3, -18, 6, 32);
+    box('#38535a', -13, -10, 26, 5);
+    box('#5b7c85', -1, -18, 2, 30);
+    g.strokeStyle = '#38535a';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(0, 5, 14, .15 * Math.PI, .85 * Math.PI);
+    g.stroke();
+    blob('#38535a', 0, -19, 5);
+    blob('#cfe6df', 0, -19, 2);
   },
 };
 
