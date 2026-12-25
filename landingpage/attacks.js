@@ -2,7 +2,7 @@
 // The .invalid addresses can never belong to a real server.
 // Browsers may keep files for hours. After changing a script or style, raise ?v= everywhere it appears,
 // so that nobody gets an old file together with a new one.
-import { launch } from './scene.js?v=2';
+import { launch } from './scene.js?v=3';
 
 const attacks = {
   stranger: {
@@ -58,6 +58,8 @@ function report(id, result) {
   }
   log.prepend(row);
   while (log.children.length > 6) log.lastElementChild.remove();
+  // Show the newest entry, even if someone has scrolled down.
+  log.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 function attackBehind({ effectiveDirective, blockedURI }) {
