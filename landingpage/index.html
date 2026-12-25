@@ -25,15 +25,20 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <noscript><p class="off">The sand needs JavaScript. Everything else works without it.</p></noscript>
-<header>
+<header class="hero">
   <nav><a href="#top">Simbados</a><a href="#work">Work</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
-  <div class="lead" id="top">
+  <div class="hero-in" id="top">
+    <p class="eyebrow"><i class="live" aria-hidden="true"></i>Live browser sandbox · 0 dependencies</p>
     <h1>I like to know what my code is up to.</h1>
-    <p>Security-focused software engineer. I make sandboxes easier to run and dependencies easier to inspect.</p>
+    <p class="sub">Security-focused software engineer. I make sandboxes easier to run and dependencies easier to inspect.</p>
+    <div class="cta">
+      <a class="btn" href="#sandbox">Try to break this page ↓</a>
+      <a class="ghost" href="#work">See projects</a>
+    </div>
   </div>
 </header>
 <main id="main">
-<section class="band try"><div class="in"><div class="console">
+<section class="band try" id="sandbox"><div class="in"><div class="console">
   <div class="console-bar">
     <div class="console-title"><i class="live" aria-hidden="true"></i><h2>Try to break this page</h2></div>
     <span class="console-tag">CSP · Trusted Types · 0 deps</span>
