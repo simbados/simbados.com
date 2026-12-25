@@ -337,10 +337,34 @@ button {
   list-style: none;
   padding: 0;
   height: 124px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
   border-top: 2px solid var(--ink);
   border-bottom: 1px solid #14323855;
+}
+
+#log::-webkit-scrollbar {
+  width: 8px;
+}
+
+#log::-webkit-scrollbar-track {
+  background: #14323818;
+  border-radius: 4px;
+}
+
+#log::-webkit-scrollbar-thumb {
+  background: #14323877;
+  border-radius: 4px;
+}
+
+#log::-webkit-scrollbar-thumb:hover {
+  background: #143238bb;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  #log {
+    scrollbar-width: thin;
+    scrollbar-color: #14323877 #14323818;
+  }
 }
 
 #log li {
