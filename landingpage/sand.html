@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How the sand works — Simbados</title>
+  <meta name="description" content="How the sand on simbados.com works: a grid, one falling rule and a canvas.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <noscript><link rel="stylesheet" href="noscript.css"></noscript>
+  <script type="module" src="scene.js"></script>
+</head>
+<body>
+<noscript><p class="off">The sand needs JavaScript. Everything else works without it.</p></noscript>
+<header>
+  <nav><a href="/">Simbados</a><a href="/#work">Work</a><a href="/#background">Background</a><a href="/#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
+  <div class="lead">
+    <h1>How the sand works</h1>
+    <p>There is no physics engine, only a grid and a few simple rules. Drag across the picture to see them at work.</p>
+  </div>
+  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="A garish AI-style picture made of sand: a chrome robot with too many fingers beside a neon castle, with a misspelled SANDBOX banner"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
+</header>
+<main class="band"><div class="in"><div class="prose">
+  <p>A canvas is a blank picture that JavaScript paints. It has no idea what sand is, so the script keeps its own model of the beach and repaints it for every frame.</p>
+  <h2>The beach is a grid</h2>
+  <p>Every cell is air, loose sand, packed sand or wall. On a wide screen a cell is three pixels wide, on a phone two.</p>
+  <h2>The slop is handmade</h2>
+  <p>No image generator was involved. A script works out the color of every grain with a few formulas: glossy balls and tubes for the robot, waves for the sky, far too much contrast on top. The banner is misspelled on purpose, and each new picture has its own colors, its own typo and its own number of fingers.</p>
+  <h2>Loose sand follows one rule</h2>
+  <ol>
+    <li>If the cell below is empty, fall.</li>
+    <li>If not, slide diagonally down to the left or right.</li>
+    <li>If both are blocked, stay put.</li>
+  </ol>
+  <p>That is enough to make piles that look natural.</p>
+  <h2>Hits make grains fly</h2>
+  <p>When something hits a wall, or you dig, nearby grains leave the grid and fly with their own speed and gravity. Where they land, they become loose sand again. Those that land at the foot of the picture roll to the side first.</p>
+  <h2>Undercut slop collapses</h2>
+  <p>After each hit, the script starts at the ground and spreads through all connected packed sand. Whatever it can't reach has lost its support, so it falls.</p>
+  <h2>Every grain keeps its color</h2>
+  <p>That is why the heaps end up neon. Sky, sea and walls are painted first, then the sand, then anything in flight.</p>
+  <h2>It rests when you do</h2>
+  <p>Once everything has settled, the animation stops completely. If your device asks for reduced motion, you see only the result.</p>
+  <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">Read the code on GitHub</a></p>
+</div></div></main>
+<section class="band end"><div class="in">
+  <footer><a href="/">Home</a><a href="https://github.com/simbados">GitHub</a><a href="privacy.html">Privacy</a></footer>
+</div></section>
+</body>
+</html>
