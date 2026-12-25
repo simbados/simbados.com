@@ -1,6 +1,8 @@
 // Real, harmless attempts to break the rules in _headers. The browser blocks them and reports back.
 // The .invalid addresses can never belong to a real server.
-import { launch } from './scene.js';
+// Browsers may keep files for hours. After changing a script or style, raise ?v= everywhere it appears,
+// so that nobody gets an old file together with a new one.
+import { launch } from './scene.js?v=2';
 
 const attacks = {
   stranger: {
