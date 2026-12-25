@@ -1,5 +1,5 @@
 /*
-    Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+    Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types attack-demo; upgrade-insecure-requests
     Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
     X-Frame-Options: DENY
     X-Content-Type-Options: nosniff
@@ -13,6 +13,24 @@
     Cache-Control: no-cache
     ! Access-Control-Allow-Origin
 
+/*.css
+    ! Cache-Control
+    Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.js
+    ! Cache-Control
+    Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.webp
+    ! Cache-Control
+    Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.png
+    ! Cache-Control
+    Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /favicon.svg
     ! Content-Security-Policy
     Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+    ! Cache-Control
+    Cache-Control: public, max-age=86400, stale-while-revalidate=604800

@@ -1,8 +1,24 @@
 // Real, harmless attempts to break the rules in _headers. The browser blocks them and reports back.
 // The .invalid addresses can never belong to a real server.
-// Browsers may keep files for hours. After changing a script or style, raise ?v= everywhere it appears,
-// so that nobody gets an old file together with a new one.
-import { launch } from './scene.js?v=3';
+// Browsers may keep static assets for a day (see _headers). After changing a script, style or image,
+// raise ?v= everywhere it appears (or rename the image) so nobody mixes old and new files.
+import { launch } from './scene.js?v=4';
+
+const EVIL_SRC = 'https://stranger.invalid/evil.js';
+const INLINE_CODE = 'window.escaped = true';
+
+// Strict Trusted Types policy: permits only the two harmless test strings above so those two buttons
+// still reach and demonstrate CSP script-src, while every other DOM sink on the page stays locked shut.
+const demo = window.trustedTypes?.createPolicy('attack-demo', {
+  createScriptURL(url) {
+    if (url !== EVIL_SRC) throw new TypeError('Blocked by attack-demo policy');
+    return url;
+  },
+  createScript(code) {
+    if (code !== INLINE_CODE) throw new TypeError('Blocked by attack-demo policy');
+    return code;
+  },
+});
 
 const attacks = {
   stranger: {
@@ -11,7 +27,7 @@ const attacks = {
     throwIt: () => launch('crate'),
     attempt() {
       const script = document.createElement('script');
-      script.src = 'https://stranger.invalid/evil.js';
+      script.src = demo ? demo.createScriptURL(EVIL_SRC) : EVIL_SRC;
       document.head.append(script);
       script.remove();
     },
@@ -30,7 +46,7 @@ const attacks = {
     throwIt: () => launch('coconut'),
     attempt() {
       const script = document.createElement('script');
-      script.textContent = 'window.escaped = true';
+      script.textContent = demo ? demo.createScript(INLINE_CODE) : INLINE_CODE;
       document.head.append(script);
       script.remove();
     },
@@ -41,6 +57,21 @@ const attacks = {
     throwIt: () => launch('gull'),
     attempt() {
       new Image().src = 'https://spy.invalid/pixel.gif';
+    },
+  },
+  domxss: {
+    name: 'Inject raw HTML',
+    why: 'Untrusted strings cannot write to DOM HTML sinks.',
+    throwIt: () => launch('anchor'),
+    attempt() {
+      if (!window.trustedTypes) {
+        clearTimeout(waiting.get('domxss'));
+        waiting.delete('domxss');
+        report('domxss', 'Trusted Types not enforced in this browser');
+        return;
+      }
+      const scratch = document.createElement('div');
+      try { scratch.innerHTML = '<b>injected</b>'; } catch {}
     },
   },
 };
@@ -65,6 +96,7 @@ function report(id, result) {
 function attackBehind({ effectiveDirective, blockedURI }) {
   if (effectiveDirective === 'connect-src') return 'send';
   if (effectiveDirective === 'img-src') return 'pixel';
+  if (effectiveDirective === 'require-trusted-types-for') return 'domxss';
   if (effectiveDirective.startsWith('script-src')) return blockedURI === 'inline' ? 'inject' : 'stranger';
 }
 
