@@ -119,6 +119,7 @@ canvas:active {
 }
 
 .top p {
+  margin-top: 10px;
   max-width: 56ch;
 }
 
@@ -387,6 +388,13 @@ footer {
 }
 
 @media(max-width:560px) {
+  nav {
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+  nav a:first-child {
+    width: 100%;
+  }
   .signs {
     gap: 12px;
   }
