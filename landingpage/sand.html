@@ -16,32 +16,31 @@
   <nav><a href="/">Simbados</a><a href="/#work">Work</a><a href="/#background">Background</a><a href="/#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
   <div class="lead">
     <h1>How the sand works</h1>
-    <p>There is no physics engine, only a grid and a few simple rules. Drag across the picture to see them at work.</p>
+    <p>No physics library, only about 850 lines of plain JavaScript. Drag across the picture to see them at work.</p>
   </div>
   <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
 <main class="band"><div class="in"><div class="prose">
   <p>A canvas is a blank picture that JavaScript paints. It has no idea what sand is, so the script keeps its own model of the beach and repaints it for every frame.</p>
-  <h2>The beach is a grid</h2>
-  <p>Every cell is air, loose sand, packed sand or wall. On a wide screen a cell is three pixels wide, on a phone two.</p>
   <h2>The slop is real</h2>
   <p>The pictures come from an AI image generator. The script shrinks a copy until one pixel is one grain, which gives every grain its color. You see the sharp picture wherever its grains are still in place, and colored sand once they fly.</p>
-  <p>"Regenerate the slop" brings the next of three: a kitten, a puppy and a tiger cub. Same crown, same armour, same rainbow, as usual.</p>
-  <h2>Loose sand follows one rule</h2>
-  <ol>
-    <li>If the cell below is empty, fall.</li>
-    <li>If not, slide diagonally down to the left or right.</li>
-    <li>If both are blocked, stay put.</li>
-  </ol>
-  <p>That is enough to make piles that look natural.</p>
-  <h2>Hits make grains fly</h2>
-  <p>When something hits a wall, or you dig, nearby grains leave the grid and fly with their own speed and gravity. Where they land, they become loose sand again. Those that land at the foot of the picture roll to the side first.</p>
+  <h2>A hit breaks it like dry sand</h2>
+  <p>The center bursts into grains. Around it, whole pieces crack off, hang on for a moment, then tip and fall. They shatter when they land. The edges of the hole keep trickling for a while, fastest where nothing holds them from below.</p>
   <h2>Undercut slop collapses</h2>
-  <p>After each hit, the script starts at the ground and spreads through all connected packed sand. Whatever it can't reach has lost its support, so it falls.</p>
-  <h2>Every grain keeps its color</h2>
-  <p>That is why the heaps end up in sunset orange. Sky, sea and walls are painted first, then the sand, then anything in flight.</p>
+  <p>After each hit, the script starts at the foot of the picture and spreads through everything still connected to it. Whatever it can't reach has lost its support and comes down in one piece.</p>
+  <h2>Flying grains obey gravity</h2>
+  <p>Each one has its own speed, gets faster as it falls, bounces a little and sometimes kicks up another. The faster it is, the longer the streak it leaves.</p>
+  <h2>Heaps follow three rules</h2>
+  <ol>
+    <li>If there is room below, fall.</li>
+    <li>If not, slide down to the left or right.</li>
+    <li>If the slope is gentle, some grains hold on and others still slip.</li>
+  </ol>
+  <p>The third rule matters most. It gives slopes of about 35 degrees, close to real dry sand. The beach follows the same rules, so you can dig craters into it.</p>
   <h2>It rests when you do</h2>
   <p>Once everything has settled, the animation stops completely. If your device asks for reduced motion, you see only the result.</p>
+  <h2>Regenerating</h2>
+  <p>Sand streams up from the beach and builds the next of three pictures: a kitten, a puppy and a tiger cub. Same crown, same armour, same rainbow, as usual.</p>
   <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">Read the code on GitHub</a></p>
 </div></div></main>
 <section class="band end"><div class="in">
