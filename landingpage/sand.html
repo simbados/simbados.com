@@ -5,12 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How the sand works — Simbados</title>
   <meta name="description" content="How the sand on simbados.com works, in short.">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css">
-  <noscript><link rel="stylesheet" href="noscript.css"></noscript>
-  <script type="module" src="scene.js"></script>
+  <link rel="canonical" href="https://simbados.com/sand">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Simbados">
+  <meta property="og:title" content="How the sand works — Simbados">
+  <meta property="og:description" content="How the sand on simbados.com works, in short.">
+  <meta property="og:url" content="https://simbados.com/sand">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <noscript><link rel="stylesheet" href="/noscript.css"></noscript>
+  <script type="module" src="/scene.js"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <noscript><p class="off">The sand needs JavaScript. Everything else works without it.</p></noscript>
 <header>
   <nav><a href="/">Simbados</a><a href="/#work">Work</a><a href="/#background">Background</a><a href="/#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
@@ -20,14 +28,14 @@
   </div>
   <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><div class="hint" id="hint" hidden aria-hidden="true"><i class="trail"></i><svg viewBox="0 0 70 80"><defs><g id="hand"><rect x="20" y="4" width="12" height="42" rx="6"/><rect x="32" y="23" width="11" height="24" rx="5.5"/><rect x="43" y="26" width="10" height="22" rx="5"/><rect x="53" y="30" width="9" height="19" rx="4.5"/><path d="M20 38H62V54Q62 74 44 74H37Q27 74 21 64L9 48Q5 42 10 39Q15 37 20 45Z"/></g></defs><use href="#hand" class="line"/><use href="#hand" class="skin"/><path class="fold" d="M32 30V46M43 32V46M53 35V46"/></svg><b><span class="touch">Swipe to smash</span><span class="mouse">Drag to smash</span></b></div><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
-<main class="band"><div class="in"><div class="prose">
+<main id="main" class="band"><div class="in"><div class="prose">
   <p>The picture is cut into tens of thousands of grains, and each one keeps its color. Hit it and they drop. If there is room underneath, a grain falls. If not, it slides sideways until it finds a spot. That is enough to make a heap.</p>
   <p>Cut away too much at the bottom and everything above comes down in one go. That's the best part, try it.</p>
   <p>The pictures came out of an AI image generator, so nobody will miss them. The sand is plain JavaScript, no libraries.</p>
   <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">See the code on GitHub</a></p>
 </div></div></main>
-<section class="band end"><div class="in">
-  <footer><a href="/">Home</a><a href="https://github.com/simbados">GitHub</a><a href="/privacy">Privacy</a></footer>
-</div></section>
+<footer class="band end"><div class="in">
+  <div class="foot"><a href="/">Home</a><a href="https://github.com/simbados">GitHub</a><a href="/privacy">Privacy</a></div>
+</div></footer>
 </body>
 </html>

@@ -35,6 +35,22 @@ a {
   outline-offset: 3px;
 }
 
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--foam);
+  font-weight: 600;
+  text-decoration: none;
+  z-index: 10;
+}
+
+.skip:focus {
+  left: 8px;
+}
+
 h1,h2,h3 {
   font-family: var(--sign);
   font-weight: 800;
@@ -497,7 +513,7 @@ h2+.pair {
   margin: 14px 0 40px;
 }
 
-footer {
+.foot {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 26px;
@@ -570,6 +586,10 @@ footer {
 
 .prose ol {
   padding-left: 1.3em;
+}
+
+.prose code {
+  font: .9em/1.4 ui-monospace,Menlo,Consolas,monospace;
 }
 
 .prose li {
