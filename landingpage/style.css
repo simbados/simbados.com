@@ -336,15 +336,23 @@ button {
 #log {
   list-style: none;
   padding: 0;
+  height: 124px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   border-top: 2px solid var(--ink);
+  border-bottom: 1px solid #14323855;
 }
 
 #log li {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.3fr);
   gap: 4px 28px;
-  padding: 13px 0;
+  padding: 10px 8px 10px 0;
   border-bottom: 1px solid #14323855;
+}
+
+#log li:last-child {
+  border-bottom: 0;
 }
 
 #log code {
@@ -506,6 +514,9 @@ footer {
   }
   .pair,#log li {
     grid-template-columns: minmax(0,1fr);
+  }
+  #log {
+    height: 134px;
   }
 }
 
