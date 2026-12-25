@@ -18,15 +18,15 @@
     <h1>How the sand works</h1>
     <p>There is no physics engine, only a grid and a few simple rules. Drag across the picture to see them at work.</p>
   </div>
-  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a kitten king in golden armour beside an impossible sandcastle, under a double rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
+  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
 <main class="band"><div class="in"><div class="prose">
   <p>A canvas is a blank picture that JavaScript paints. It has no idea what sand is, so the script keeps its own model of the beach and repaints it for every frame.</p>
   <h2>The beach is a grid</h2>
   <p>Every cell is air, loose sand, packed sand or wall. On a wide screen a cell is three pixels wide, on a phone two.</p>
   <h2>The slop is real</h2>
-  <p>The picture comes from an AI image generator. The script shrinks a copy until one pixel is one grain, which gives every grain its color. You see the sharp picture wherever its grains are still in place, and colored sand once they fly.</p>
-  <p>"Regenerate the slop" only mirrors it. You get the same thing again, slightly different, as usual.</p>
+  <p>The pictures come from an AI image generator. The script shrinks a copy until one pixel is one grain, which gives every grain its color. You see the sharp picture wherever its grains are still in place, and colored sand once they fly.</p>
+  <p>"Regenerate the slop" brings the next of three: a kitten, a puppy and a tiger cub. Same crown, same armour, same rainbow, as usual.</p>
   <h2>Loose sand follows one rule</h2>
   <ol>
     <li>If the cell below is empty, fall.</li>

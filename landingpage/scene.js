@@ -9,12 +9,14 @@ const repair = document.getElementById('repair');
 const g = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = Math.random;
-const photo = new Image();
+const PICTURES = ['slop-kitten.webp', 'slop-puppy.webp', 'slop-tiger.webp'];
+let current = Math.floor(random() * PICTURES.length); // a different start on each visit
+let photo = new Image(), nextPhoto = null, waiting = false;
 
 let W, H, size;                  // grid width and height in cells, cell size in pixels
 let width, height, ratio;        // canvas size in CSS pixels, device pixel ratio
 let cell, isSlop, color;         // per cell: kind, belongs to the picture, RGB
-let start, mirrored = false;     // the untouched beach, and which way round the picture is
+let start;                       // the untouched beach, used to restore it
 let walls, wallTop, shake;
 let buffer, bufferCtx, image;    // one pixel per cell, scaled up when painted
 let slop;                        // the framed picture: position in cells, sharp canvas, mask
@@ -50,7 +52,7 @@ function build() {
   grains = [];
   shots = [];
   repairRow = -1;
-  repair.hidden = true;
+  repair.hidden = !waiting;
   draw();
 }
 
@@ -73,9 +75,7 @@ function framePicture() {
   const sharp = newCanvas(Math.round(w * size * ratio), Math.round(h * size * ratio));
   const ctx = sharp.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
-  if (mirrored) ctx.setTransform(-1, 0, 0, 1, sharp.width, 0);
   ctx.drawImage(photo, 0, 0, sharp.width, sharp.height);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const [gold, edge] of FRAME) {
     ctx.strokeStyle = gold;
     ctx.lineWidth = edge * size * ratio * 2;
@@ -140,6 +140,7 @@ function loosen(cx, cy, radius, vx, vy) {
         cell[i] = AIR;
       }
       repair.hidden = false;
+      fetchNext();
     }
   }
   needsSupport = true;
@@ -492,15 +493,41 @@ export function launch(shape, wall, fromInside = false) {
   wake();
 }
 
-repair.addEventListener('click', () => {
+// Loads the next picture once someone starts smashing the current one.
+function fetchNext() {
+  if (nextPhoto) return;
+  nextPhoto = new Image();
+  nextPhoto.src = PICTURES[(current + 1) % PICTURES.length];
+}
+
+// On a slow connection the button says that something is happening.
+function setWaiting(value) {
+  waiting = value;
+  repair.disabled = value;
+  repair.textContent = value ? 'Regenerating…' : 'Regenerate the slop';
+}
+
+// Clears the old picture and lets the next one grow from the bottom.
+function regenerate() {
+  setWaiting(false);
+  if (nextPhoto.naturalWidth) {
+    photo = nextPhoto;
+    current = (current + 1) % PICTURES.length;
+  } // otherwise it failed to load, and the current one comes back
+  nextPhoto = null;
   repair.hidden = true;
-  grains = [];
-  // Clear the old picture, then let the new one grow from the bottom.
   for (let i = 0; i < cell.length; i++) if (isSlop[i]) cell[i] = AIR;
-  mirrored = !mirrored;
   start = layOut();
+  grains = [];
   repairRow = H - 1;
   wake();
+}
+
+repair.addEventListener('click', () => {
+  fetchNext();
+  if (nextPhoto.complete) { regenerate(); return; }
+  setWaiting(true);
+  for (const type of ['load', 'error']) nextPhoto.addEventListener(type, regenerate);
 });
 
 let lastDig = null;
@@ -534,5 +561,5 @@ canvas.addEventListener('pointercancel', event => {
 
 build();
 for (const type of ['load', 'error']) photo.addEventListener(type, () => { ready = true; build(); });
-photo.src = 'slop.webp';
+photo.src = PICTURES[current];
 addEventListener('resize', () => { if (canvas.clientWidth !== width) build(); });

@@ -234,6 +234,11 @@ button {
   font-weight: 600;
 }
 
+#repair:disabled {
+  cursor: wait;
+  text-decoration: none;
+}
+
 #log {
   list-style: none;
   padding: 0;
