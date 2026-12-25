@@ -9,6 +9,7 @@ const MAX_FLYING = 40000;
 
 const canvas = document.getElementById('scene');
 const repair = document.getElementById('repair');
+const hint = document.getElementById('hint');
 const g = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = Math.random;
@@ -152,6 +153,7 @@ function launchGrain(x, y, vx, vy, source, from, kind) {
 }
 
 function damaged() {
+  hideHint();
   repair.hidden = false;
   fetchNext();
 }
@@ -782,6 +784,29 @@ function drawShot(shot) {
 
 // ---------- Visitors ----------
 
+// A hand shows how to smash the picture, once it is loaded and really in view.
+let hintTimer = 0;
+const inView = new IntersectionObserver(([entry]) => {
+  clearTimeout(hintTimer);
+  if (entry.isIntersecting) hintTimer = setTimeout(showHint, 900);
+}, { threshold: .5 });
+
+function showHint() {
+  inView.disconnect();
+  hint.hidden = false;
+}
+
+// Gone for good after the first hit, or once the animation is over.
+function hideHint() {
+  inView.disconnect();
+  clearTimeout(hintTimer);
+  hint.hidden = true;
+}
+
+hint.addEventListener('animationend', event => {
+  if (event.target === hint) hideHint();
+});
+
 // wall: 0 left, 1 right. Shots from inside start in the middle, others beyond the edge.
 export function launch(shape, wall, fromInside = false) {
   if (!ready) return;
@@ -880,5 +905,6 @@ canvas.addEventListener('pointercancel', event => {
 
 build();
 for (const type of ['load', 'error']) photo.addEventListener(type, () => { ready = true; build(); });
+photo.addEventListener('load', () => inView.observe(canvas), { once: true });
 photo.src = PICTURES[current];
 addEventListener('resize', () => { if (canvas.clientWidth !== width) build(); });
