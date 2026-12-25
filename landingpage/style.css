@@ -424,15 +424,20 @@ h3 {
 
 .intro {
   font-size: clamp(18px,1.8vw,21px);
-  line-height: 1.45;
-  margin: 14px 0 34px;
-  max-width: 58ch;
+  line-height: 1.5;
+  margin: 18px 0 44px;
+  max-width: 54ch;
+}
+
+.views .pair {
+  padding-top: 34px;
+  border-top: 1px solid #14323833;
 }
 
 .pair {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 34px 70px;
+  gap: 44px 72px;
 }
 
 .pair code {
@@ -444,8 +449,9 @@ h2+.pair {
 }
 
 .pair p {
-  margin: 12px 0 16px;
-  max-width: 48ch;
+  margin: 14px 0 20px;
+  line-height: 1.6;
+  max-width: 44ch;
 }
 
 .links {
