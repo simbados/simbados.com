@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simbados</title>
-  <meta name="description" content="Software engineer with a focus on security. Tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: try to break it.">
+  <meta name="description" content="Security-focused software engineer. Tools that make sandboxes easier to run and dependencies easier to inspect. Try to break this page.">
   <link rel="canonical" href="https://simbados.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Simbados">
-  <meta property="og:title" content="Simbados — Tools for sandboxing and dependency checks">
-  <meta property="og:description" content="Software engineer with a focus on security. Tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: try to break it.">
+  <meta property="og:title" content="Simbados — Sandboxing &amp; Dependency Security">
+  <meta property="og:description" content="Security-focused software engineer. Tools that make sandboxes easier to run and dependencies easier to inspect. Try to break this page.">
   <meta property="og:url" content="https://simbados.com/">
   <meta property="og:image" content="https://simbados.com/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
@@ -17,48 +17,59 @@
   <meta property="og:image:alt" content="Simbados — I like to know what my code is up to. Tools for sandboxing and dependency checks.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
   <noscript><link rel="stylesheet" href="/noscript.css?v=4"></noscript>
   <link rel="modulepreload" href="/scene.js?v=4">
-  <script type="module" src="/attacks.js?v=4"></script>
+  <script type="module" src="/attacks.js?v=6"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <noscript><p class="off">The sand needs JavaScript. Everything else works without it.</p></noscript>
-<header>
+<header class="hero">
   <nav><a href="#top">Simbados</a><a href="#work">Work</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
-  <div class="lead" id="top">
+  <div class="hero-in" id="top">
+    <p class="eyebrow"><i class="live" aria-hidden="true"></i>Live browser sandbox · 0 dependencies</p>
     <h1>I like to know what my code is up to.</h1>
-    <p>Software engineer with a focus on security. I write tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: launch real attacks below, or smash the sand by hand.</p>
+    <p class="sub">Security-focused software engineer. I make sandboxes easier to run and dependencies easier to inspect.</p>
+    <div class="cta">
+      <a class="btn" href="#sandbox">Try to break this page ↓</a>
+      <a class="ghost" href="#work">See projects</a>
+    </div>
   </div>
 </header>
 <main id="main">
-<section class="band try"><div class="in">
-  <div class="top"><div><h2>Try to break this page</h2><p>Each sign fires a real, harmless attack. Your browser enforces this page's Content Security Policy and reports the block back. Open DevTools to watch the browser reject each one.</p></div>
-  <a href="/sand">How the sand works</a></div>
-  <div class="signs">
-    <button id="stranger"><b>Load a stranger's script</b><span>Fetch code from another site</span></button>
-    <button id="send"><b>Send data to a stranger</b><span>Post a message to a collector</span></button>
-    <button id="inject"><b>Inject some code</b><span>Slip a script into the page</span></button>
-    <button id="pixel"><b>Plant a spy pixel</b><span>Tell someone who is reading</span></button>
-    <button id="domxss"><b>Inject raw HTML</b><span>Write untrusted HTML to DOM</span></button>
+<section class="band try" id="sandbox"><div class="in"><div class="console">
+  <div class="console-bar">
+    <div class="console-title"><i class="live" aria-hidden="true"></i><h2>Try to break this page</h2></div>
+    <span class="console-tag">CSP · Trusted Types · 0 deps</span>
   </div>
-  <ul id="log" aria-live="polite" aria-label="Blocked attempts log" tabindex="0"><li id="empty"><b>No attempts yet.</b><span>Click any sign above, or watch the blocks in DevTools.</span><code>Walls: fresh</code></li></ul>
-  <details class="hardening">
-    <summary>Inspect this page's hardening</summary>
-    <dl>
-      <div><dt>Content Security Policy</dt><dd><code>default-src 'none'</code>, <code>base-uri 'none'</code>, <code>object-src 'none'</code>, <code>frame-ancestors 'none'</code>, <code>require-trusted-types-for 'script'</code></dd></div>
-      <div><dt>Process &amp; origin isolation</dt><dd><code>COOP: same-origin</code>, <code>COEP: require-corp</code>, <code>CORP: same-origin</code>, <code>Origin-Agent-Cluster: ?1</code></dd></div>
-      <div><dt>Transport &amp; DNS</dt><dd><code>HSTS preload</code>, TLS 1.3 (<code>X25519MLKEM768</code>), DNSSEC, CAA</dd></div>
-      <div><dt>Email &amp; surface area</dt><dd>SPF <code>-all</code>, DKIM, DMARC <code>p=reject</code>, 22-API <code>Permissions-Policy</code>, <code>Referrer-Policy: no-referrer</code></dd></div>
-      <div><dt>Footprint</dt><dd>0 runtime dependencies, 0 cookies, 0 third-party scripts — <a href="https://github.com/simbados/simbados.com/blob/main/landingpage/_headers"><code>_headers</code></a> · <a href="/.well-known/security.txt"><code>security.txt</code></a></dd></div>
-    </dl>
-  </details>
-</div></section>
+  <p class="console-sub">Real, harmless attacks — blocked by your browser. Watch here or in DevTools.</p>
+  <div class="signs">
+    <button id="stranger"><b>Load external script</b><span>Blocked origin</span></button>
+    <button id="send"><b>Send data out</b><span>Blocked fetch</span></button>
+    <button id="inject"><b>Inject inline code</b><span>Blocked script</span></button>
+    <button id="pixel"><b>Plant a spy pixel</b><span>Blocked image</span></button>
+    <button id="domxss"><b>Inject raw HTML</b><span>Trusted Types</span></button>
+  </div>
+  <ul id="log" aria-live="polite" aria-label="Blocked attempts log" tabindex="0"><li id="empty"><b>Ready.</b><span>Pick an attack above.</span><code>Walls: fresh</code></li></ul>
+  <div class="console-foot">
+    <details class="hardening">
+      <summary>Inspect hardening</summary>
+      <dl>
+        <div><dt>Content Security Policy</dt><dd><code>default-src 'none'</code>, <code>base-uri 'none'</code>, <code>object-src 'none'</code>, <code>frame-ancestors 'none'</code>, <code>require-trusted-types-for 'script'</code></dd></div>
+        <div><dt>Process &amp; origin isolation</dt><dd><code>COOP: same-origin</code>, <code>COEP: require-corp</code>, <code>CORP: same-origin</code>, <code>Origin-Agent-Cluster: ?1</code></dd></div>
+        <div><dt>Transport &amp; DNS</dt><dd><code>HSTS preload</code>, TLS 1.3 (<code>X25519MLKEM768</code>), DNSSEC, CAA</dd></div>
+        <div><dt>Email &amp; surface area</dt><dd>SPF <code>-all</code>, DKIM, DMARC <code>p=reject</code>, 22-API <code>Permissions-Policy</code>, <code>Referrer-Policy: no-referrer</code></dd></div>
+        <div><dt>Footprint</dt><dd>0 runtime dependencies, 0 cookies, 0 third-party scripts — <a href="https://github.com/simbados/simbados.com/blob/main/landingpage/_headers"><code>_headers</code></a> · <a href="/.well-known/security.txt"><code>security.txt</code></a></dd></div>
+      </dl>
+    </details>
+    <a class="how" href="/sand">How the sand works</a>
+  </div>
+</div></div></section>
 <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><div class="hint" id="hint" hidden aria-hidden="true"><i class="trail"></i><svg viewBox="0 0 70 80"><defs><g id="hand"><rect x="20" y="4" width="12" height="42" rx="6"/><rect x="32" y="23" width="11" height="24" rx="5.5"/><rect x="43" y="26" width="10" height="22" rx="5"/><rect x="53" y="30" width="9" height="19" rx="4.5"/><path d="M20 38H62V54Q62 74 44 74H37Q27 74 21 64L9 48Q5 42 10 39Q15 37 20 45Z"/></g></defs><use href="#hand" class="line"/><use href="#hand" class="skin"/><path class="fold" d="M32 30V46M43 32V46M53 35V46"/></svg><b><span class="touch">Swipe to smash</span><span class="mouse">Drag to smash</span></b></div><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 <section class="band sb" id="work"><div class="in">
   <div class="why"><div><h2>Everything an agent runs gets your keys</h2>
-  <p>Coding agents read untrusted repos, issues and docs, then run code faster than anyone can review it. In an agentic workflow, untrusted data becomes instructions — and every tool call starts with your permissions, files and credentials. Contain the blast radius first.</p></div>
+  <p>Agents read untrusted input and run code with your permissions, files and keys. Contain the blast radius before you run them.</p></div>
   <svg viewBox="0 0 520 300" role="img" aria-label="A bucket turned over a crab, keeping it contained">
     <path d="M0 238Q130 212 270 232T520 222V300H0Z" fill="#efd7a6"/><path d="M0 262Q170 240 330 262T520 254V300H0Z" fill="#dcb97c"/>
     <ellipse cx="292" cy="245" rx="150" ry="15" fill="#b88f55"/>
@@ -69,30 +80,30 @@
     <circle cx="244" cy="222" r="8" fill="#f6f8f3"/><circle cx="276" cy="222" r="8" fill="#f6f8f3"/><circle cx="246" cy="224" r="3.5" fill="#143238"/><circle cx="278" cy="224" r="3.5" fill="#143238"/>
   </svg></div>
   <div class="pair">
-  <div><h3>sandbox-templates</h3><p>Templates for running Claude Code, Codex and Antigravity in Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>). They set up per-project domain allowlists, proxy-injected credentials so agents never see raw keys, host file locks, and instructions to check packages with <code>deps.dev</code> before installing them.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
-  <div><h3>sb</h3><p>Earlier Go CLI that wraps commands and install scripts in default-deny macOS Seatbelt (<code>sandbox-exec</code>) profiles via composable JSON rules and an optional vigilant prompt. Archived now that <a href="https://github.com/nolabs-ai/nono">nono</a> covers this better.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
+  <div><h3>sandbox-templates</h3><p>Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>) for Claude Code, Codex and Antigravity: domain allowlists, proxy-injected keys agents never see, host file locks, and <code>deps.dev</code> package checks.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
+  <div><h3>sb</h3><p>Earlier Go CLI wrapping macOS commands in default-deny <code>sandbox-exec</code> profiles via composable JSON rules and an optional prompt. Archived — <a href="https://github.com/nolabs-ai/nono">nono</a> covers this better.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
   </div>
 </div></section>
 <section class="band views"><div class="in">
   <h2>Look inside before you install</h2>
-  <p class="intro">Agents add packages without hesitation, amplifying typosquatting, abandoned libraries and deep transitive trees. Inspect the full graph first.</p>
+  <p class="intro">Agents pull packages without hesitation. Inspect the full dependency graph first.</p>
   <div class="pair">
-  <div><h3>depsview</h3><p>Maps every direct and transitive dependency for Python, npm, Go or Rust from any public GitHub repo — showing release freshness and security signals (with optional Socket.dev checks).</p><div class="links"><a href="https://deps.yoda.cc">Open depsview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
-  <div><h3>brewview</h3><p>Resolves the full dependency tree of any Homebrew formula or cask from the registry — update cadence, install counts and transitive blast radius before <code>brew install</code>.</p><div class="links"><a href="https://brew.yoda.cc">Open brewview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
+  <div><h3>depsview</h3><p>Full direct and transitive dependency tree for Python, npm, Go or Rust from any public GitHub repo, with optional Socket.dev checks.</p><div class="links"><a href="https://deps.yoda.cc">Open depsview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
+  <div><h3>brewview</h3><p>Full dependency tree for any Homebrew formula or cask — update dates, install counts and blast radius before <code>brew install</code>.</p><div class="links"><a href="https://brew.yoda.cc">Open brewview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
   </div>
 </div></section>
 <section class="band bg" id="background"><div class="in">
   <h2>Background</h2>
   <div class="pair">
-  <div><h3>Now: AI-era engineering &amp; security</h3><p>I build with coding agents every day — and set up guardrails that limit what they can do. Reviewing generated code isn't enough when agents operate at machine speed; security has to live in the boundaries around them.</p></div>
-  <div><h3>Foundation: full-stack systems</h3><p>Years of building production Spring Boot services, Node.js backends and Vue frontends by hand. That systems background is how I spot subtle failure modes in agent-written code and decide how much access it should get.</p></div>
+  <div><h3>Now: AI &amp; security</h3><p>I build with coding agents every day and put hard boundaries around them — code review alone can't match machine speed.</p></div>
+  <div><h3>Foundation: full-stack systems</h3><p>Years of shipping Spring Boot, Node.js and Vue in production — the background behind spotting subtle failures and sizing permissions.</p></div>
   </div>
   <p class="big">The stack used to define the job. Now the problem and its trust boundaries come first.</p>
 </div></section>
 <section class="band say"><div class="in"><h2>Things I believe</h2>
-  <div><h3>Most dependencies are technical debt — and attack surface.</h3><p>Every transitive package inherits your runtime trust. Each one has to earn its place.</p></div>
-  <div><h3>One wall is never enough.</h3><p>Models get prompt-injected and systems get breached. Defense in depth decides how far an attacker gets.</p></div>
-  <div><h3>Never let an agent hold your secrets.</h3><p>Keep keys behind a host-side proxy. What an agent has never seen, it can't leak.</p></div>
+  <div><h3>Dependencies are attack surface.</h3><p>Every transitive package inherits your runtime trust. Each one has to earn its place.</p></div>
+  <div><h3>One wall is never enough.</h3><p>Models get prompt-injected and systems get breached. Layers decide how far an attacker gets.</p></div>
+  <div><h3>Never let an agent hold your secrets.</h3><p>Keep keys behind a host proxy. What an agent never sees, it can't leak.</p></div>
 </div></section>
 </main>
 <footer class="band end" id="contact"><div class="in"><h2>Write to me</h2><a class="mail" href="mailto:info@simbados.com">info@simbados.com</a>
