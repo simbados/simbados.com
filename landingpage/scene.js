@@ -181,10 +181,10 @@ function crater(cx, cy, radius, pushX, pushY, power) {
       const dx = x - px, dy = y - py, distance = Math.hypot(dx, dy), edge = reach(Math.atan2(dy, dx));
       if (distance < edge) {
         const blast = power * (1.1 - distance / radius) * random() / (distance + 1);
-        release(x, y, pushX * (.3 + random()) + dx * blast + spread(.5), pushY * (.3 + random()) + dy * blast + spread(.5));
+        release(x, y, pushX * (.3 + random()) + dx * blast + spread(.2), pushY * (.3 + random()) + dy * blast + spread(.4));
         hit = true;
       } else if (distance < edge + 1.6) {
-        rim.push({ x, y, energy: 2 + random() * 9, age: 0 });
+        rim.push({ x, y, energy: 1 + random() * 6, age: 0 });
       }
     }
   }
@@ -216,7 +216,7 @@ function breakOff(cx, cy, inner, outer) {
 // Takes cells out of the picture and turns them into one falling piece.
 function makeSlab(cells, delay = 0) {
   if (cells.length < 40) {
-    for (const i of cells) release(i % slop.w, Math.floor(i / slop.w), spread(.6), random() * .5);
+    for (const i of cells) release(i % slop.w, Math.floor(i / slop.w), spread(.15), random() * .5);
     return;
   }
   let x0 = slop.w, y0 = slop.h, x1 = 0, y1 = 0, sumX = 0, sumY = 0;
@@ -247,7 +247,7 @@ function makeSlab(cells, delay = 0) {
     pixels: slop.pixels, w, h, offsetX: x0 - cx, offsetY: y0 - cy,
     face: cut(ctx => ctx.drawImage(slop.sharp, -x0 * scale, -y0 * scale)),
     side: cut((ctx, piece) => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, piece.width, piece.height); }),
-    x: cx + slop.left, y: cy + slop.top, vx: spread(.5), vy: 0, angle: 0, spin: spread(.035), delay,
+    x: cx + slop.left, y: cy + slop.top, vx: spread(.12), vy: 0, angle: 0, spin: spread(.03) * Math.min(1, 500 / cells.length), delay,
   });
   for (const i of cells) {
     const x = i % slop.w, y = Math.floor(i / slop.w);
@@ -262,12 +262,12 @@ function crumble() {
   const { w, h, intact } = slop ?? {};
   for (const grain of rim) {
     const { x, y, energy } = grain, i = y * w + x;
-    if (!intact[i] || grain.age++ > 110) continue;
+    if (!intact[i] || grain.age++ > 60) continue;
     const hanging = y < h - 1 && !intact[i + w];
     const exposed = hanging || (x > 0 && !intact[i - 1]) || (x < w - 1 && !intact[i + 1]);
     if (!exposed) continue;
-    if (random() > (hanging ? .11 : .03)) { next.push(grain); continue; }
-    release(x, y, spread(.25), 0);
+    if (random() > (hanging ? .2 : .04)) { next.push(grain); continue; }
+    release(x, y, spread(.06), 0);
     for (const [nx, ny] of [[x, y - 1], [x - 1, y], [x + 1, y]]) {
       if (energy > 1 && nx >= 0 && nx < w && ny >= 0) next.push({ x: nx, y: ny, energy: energy - .6 - random(), age: 0 });
     }
@@ -319,7 +319,7 @@ function addDust(x, y, radius, strength = 1) {
 
 // ---------- Moving things ----------
 
-// Loose sand slides off slopes that are too steep. Weaker grips give gentler heaps, about 35 degrees.
+// Loose sand slides off slopes that are too steep. Weaker grips give gentler heaps, up to about 40 degrees.
 function settle() {
   let moved = false;
   const move = (i, to) => {
@@ -336,7 +336,7 @@ function settle() {
       const below = i + W;
       if (front[below] === EMPTY) {
         if (y < H - 2 && front[below + W] === EMPTY) {
-          launchGrain(x, y, spread(.2), .8, color, i * 3, kind);
+          launchGrain(x, y, 0, .8, color, i * 3, kind);
           front[i] = EMPTY;
           moved = true;
         } else {
@@ -348,6 +348,7 @@ function settle() {
       for (const side of [first, -first]) {
         if (x + side < 0 || x + side >= W || front[i + side] !== EMPTY) continue;
         if (front[below + side] === EMPTY) { move(i, below + side); break; }
+        // On gentler slopes some grains hold on.
         if (grip[i] > 150 || x + side * 2 < 0 || x + side * 2 >= W) continue;
         if (front[i + side * 2] === EMPTY && front[below + side * 2] === EMPTY) { move(i, below + side * 2); break; }
       }
@@ -371,14 +372,14 @@ function moveGrains() {
       if (cx < 0 || cx >= W) { gone = true; break; }
       if (cy < 0 || (cy < H && front[cy * W + cx] === EMPTY)) { x[n] = nx; y[n] = ny; continue; }
       const speed = Math.hypot(vx[n], vy[n]);
-      if (speed > 2.5 && random() < .3) {
+      if (speed > 2.5 && random() < .2) {
         // Bounce, and sometimes kick up a grain that was already lying there.
         if (cy < H - 2 && random() < .25 && (front[cy * W + cx] === SAND || front[cy * W + cx] === SLOP)) {
           const hit = cy * W + cx, hitKind = front[hit];
           front[hit] = EMPTY;
-          launchGrain(cx, cy - 1, spread(speed * .5), -speed * .22 * random(), color, hit * 3, hitKind);
+          launchGrain(cx, cy - 1, spread(speed * .12), -speed * .22 * random(), color, hit * 3, hitKind);
         }
-        vx[n] = vx[n] * .4 + spread(speed * .5);
+        vx[n] = vx[n] * .4 + spread(speed * .12);
         vy[n] *= -.12 - random() * .16;
       } else {
         land(n);
@@ -396,7 +397,7 @@ function moveGrains() {
 
 function land(n) {
   // Heaps also spread toward the viewer, so only part of the picture's sand is visible in them.
-  if (fly.kind[n] === SLOP && random() < .5) return;
+  if (fly.kind[n] === SLOP && random() < .6) return;
   const x = clamp(Math.round(fly.x[n]), 0, W - 1);
   let y = clamp(Math.round(fly.y[n]), 0, H - 1);
   while (y > 0 && front[y * W + x] !== EMPTY) y--;
@@ -421,35 +422,41 @@ function moveSlabs() {
     slab.x += slab.vx;
     slab.y += slab.vy;
     slab.angle += slab.spin;
-    if (touchesSand(slab)) shatter(slab);
-    else falling.push(slab);
+    if (!grind(slab)) falling.push(slab);
   }
   slabs = falling;
 }
 
-function eachCell(slab, visit) {
-  const cos = Math.cos(slab.angle), sin = Math.sin(slab.angle);
-  for (const [dx, dy, i] of slab.cells) visit(slab.x + dx * cos - dy * sin, slab.y + dx * sin + dy * cos, i);
-}
-
-function touchesSand(slab) {
-  let deep = 0;
-  eachCell(slab, (x, y) => {
+// Wears a falling piece away where it touches the sand. Its grains stay where they land.
+// Returns true once nothing is left of it.
+function grind(slab) {
+  const cos = Math.cos(slab.angle), sin = Math.sin(slab.angle), scale = size * ratio;
+  const before = slab.cells.length, speed = slab.vy, faces = [slab.face, slab.side].map(piece => piece.getContext('2d'));
+  const between = x => clamp(x, walls[0] + 2, walls[1] - 2);
+  const loosen = (x, y, i, vy) => launchGrain(between(x), y, spread(.24), vy, slab.pixels, i * 4, SLOP);
+  slab.cells = slab.cells.filter(([dx, dy, i]) => {
+    const x = between(slab.x + dx * cos - dy * sin), y = slab.y + dx * sin + dy * cos;
     const cx = Math.round(x), cy = Math.round(y);
-    if (cy >= H || (cx >= 0 && cx < W && cy >= 0 && front[cy * W + cx] !== EMPTY)) deep++;
+    if (cy < 0 || (cy < H && front[cy * W + cx] === EMPTY)) return true;
+    let free = Math.min(cy, H - 1);
+    while (free > 0 && front[free * W + cx] !== EMPTY) free--;
+    loosen(x, free, i, -random() * random() * speed * .3);
+    for (const ctx of faces) ctx.clearRect((dx - slab.offsetX) * scale, (dy - slab.offsetY) * scale, scale, scale);
+    return false;
   });
-  return deep > slab.cells.length * .06;
-}
-
-function shatter(slab) {
-  const speed = slab.vy;
-  eachCell(slab, (x, y, i) => {
-    const lift = random() ** 3 * speed * .55;
-    launchGrain(clamp(x, walls[0] + 2, walls[1] - 2), y, (x - slab.x) * .045 * speed * random() + spread(1.1), speed * .35 * random() - lift, slab.pixels, i * 4, SLOP);
-  });
-  const x = Math.round(slab.x), y = Math.round(slab.y + slab.h / 2);
-  splash(x, y, clamp(slab.w * .22, 3, 12), 0, -speed * .45, .5);
-  for (let k = 0; k < 3; k++) addDust(slab.x + spread(slab.w), y, slab.w * (.35 + random() * .3));
+  const lost = before - slab.cells.length;
+  if (!lost) return false;
+  if (!slab.landed) {
+    slab.landed = true;
+    slab.size = before;
+    for (let k = 0; k < 3; k++) addDust(slab.x + spread(slab.w), slab.y + slab.h / 2, clamp(slab.w * .3, 8, 60 / size));
+  }
+  slab.vy = Math.max(slab.vy * .9, 1.6 / size);
+  slab.vx *= .8;
+  slab.spin *= .8;
+  if (slab.cells.length > slab.size * .12) return false;
+  for (const [dx, dy, i] of slab.cells) loosen(slab.x + dx * cos - dy * sin, slab.y + dx * sin + dy * cos, i, slab.vy);
+  return true;
 }
 
 function moveShots() {
@@ -489,12 +496,12 @@ function hitWall(wall) {
   if (!half.length) return;
   const i = half[Math.floor(random() * half.length)];
   const x = i % slop.w + slop.left, y = Math.floor(i / slop.w) + slop.top, radius = slop.h * (.06 + random() * .03);
-  crater(x, y, radius, wall ? -1.4 : 1.4, -1.2, 3);
+  crater(x, y, radius, wall ? -.5 : .5, -.7, 1.6);
   breakOff(x, y, radius, Math.round(radius * (2.3 + random() * .7)));
   for (let k = 0; k < 3; k++) addDust(x + spread(radius), y + spread(radius), radius * 1.6, .8);
   // A second, smaller hit from the same shock.
   const j = half[Math.floor(random() * half.length)];
-  crater(j % slop.w + slop.left, Math.floor(j / slop.w) + slop.top, radius * .6, wall ? -1 : 1, -.8, 2);
+  crater(j % slop.w + slop.left, Math.floor(j / slop.w) + slop.top, radius * .6, wall ? -.4 : .4, -.5, 1.2);
 }
 
 // Builds the next picture from the bottom, out of sand that streams up from the beach.
@@ -833,8 +840,8 @@ function dig(event) {
   const rect = canvas.getBoundingClientRect();
   const x = Math.floor((event.clientX - rect.left) / size), y = Math.floor((event.clientY - rect.top) / size);
   const [dx, dy] = lastDig ? [x - lastDig[0], y - lastDig[1]] : [0, 0];
-  const pushX = clamp(dx * .35, -3, 3), pushY = clamp(dy * .35, -3, 3) - .4, radius = (width < 700 ? 13 : 20) / size;
-  crater(x, y, radius, pushX, pushY, 1.6);
+  const pushX = clamp(dx * .08, -.7, .7), pushY = clamp(dy * .15, -1.5, 1.5) - .2, radius = (width < 700 ? 13 : 20) / size;
+  crater(x, y, radius, pushX, pushY, .8);
   splash(x, y, radius * .8, pushX, pushY - .8);
   lastDig = [x, y];
   wake();
