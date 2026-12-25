@@ -31,7 +31,7 @@ let buffer, bufferCtx, image;    // one pixel per cell, scaled up when painted
 let skyBuffer;                   // cached static sky, sea and wet sand backdrop
 let slop = null, oldSlop = null; // the picture, and the one it replaces
 let growRow = -1;                // while regenerating: the next row to restore
-let slabs = [], rim = [], shots = [], dust = [], risers = [];
+let slabs = [], rim = [], shots = [], shocks = [], dust = [], risers = [];
 let puff;                        // a soft dot, used for dust
 let supportDelay = -1, running = false, pendingWake = false, visible = true, slice = 0;
 
@@ -71,7 +71,7 @@ function build() {
   rowActive = new Uint8Array(H);
   nextActive = new Uint8Array(H);
   top = new Int16Array(W);
-  const edge = Math.round(W * .055);
+  const edge = Math.round(Math.max(W * .055, 36 / size)); // room to see a hit from outside
   walls = [edge, W - edge];
   wallTop = Math.round(H * .12);
   shake = [0, 0];
@@ -96,7 +96,7 @@ function build() {
   oldSlop = null;
   growRow = -1;
   supportDelay = -1;
-  slabs = []; rim = []; shots = []; dust = []; risers = [];
+  slabs = []; rim = []; shots = []; shocks = []; dust = []; risers = [];
   fly.count = 0;
   repair.hidden = !waiting;
   draw();
@@ -518,49 +518,125 @@ function grind(slab) {
   return true;
 }
 
+// How each attack flies. wall: 0 left, 1 right. from, to and lift are shares of the height,
+// reach is the distance from its center to its tip in pixels.
+const FLIGHTS = {
+  crate: { wall: 0, from: .22, to: .5, lift: .08, frames: 30, reach: 20, weight: 1, spin: .07 },
+  coconut: { wall: 1, from: .5, to: .32, lift: .22, frames: 46, reach: 17, weight: .85, spin: -.13 },
+  gull: { wall: 0, from: .3, to: .34, lift: .03, frames: 54, reach: 30, weight: .6, spin: 0 },
+  bottle: { wall: 1, inside: true, to: .36, lift: .3, frames: 48, reach: 26, weight: .7 },
+};
+
+// Sends a shot along an arc that ends exactly at x, y after the given number of steps.
+function aim(shot, x, y, lift, frames) {
+  shot.gravity = 8 * lift / (frames * frames);
+  shot.vx = (x - shot.x) / frames;
+  shot.vy = (y - shot.y) / frames - shot.gravity * (frames - 1) / 2;
+  shot.left = frames;
+}
+
 function moveShots() {
-  for (const shot of shots) {
+  shots = shots.filter(shot => {
     shot.x += shot.vx;
     shot.y += shot.vy;
     shot.vy += shot.gravity;
     shot.angle += shot.spin;
-    const arrived = shot.vx > 0 ? shot.x >= shot.stop : shot.x <= shot.stop;
-    if (shot.blocked || !arrived) continue;
-    shot.blocked = true;
-    shot.x = shot.stop;
-    shot.vx *= -.45;
-    shot.vy = -1.5 / size;
-    shot.gravity = .27 / size;
-    hitWall(shot.wall);
-  }
-  shots = shots.filter(shot => {
+    shot.age++;
+    if (--shot.left === 0) {
+      if (!shot.target) hitWall(shot);
+      else if (inPicture(...shot.target)) {
+        breakAt(shot.target, 1, Math.sign(shot.vx));
+        return false;
+      } else shot.vx *= .1; // nothing left to hit, so it drops into the sand
+    }
+    if (FLIGHTS[shot.shape].inside) shot.x = clamp(shot.x, walls[0] + 20 / size, walls[1] - 10 / size);
     const x = Math.round(clamp(shot.x, 0, W - 1));
-    if (shot.y < groundAt(x)) return true;
+    if (shot.vy < 0 || shot.y < groundAt(x)) return true;
     splash(x, groundAt(x), 12 / size, 0, -3 / size, .6);
     addDust(x, groundAt(x), 30 / size);
     return false;
   });
 }
 
-// The wall holds, but the shock cracks the nearest half of the picture.
-function hitWall(wall) {
-  shake[wall] = 1;
-  splash(walls[wall] + (wall ? -7 : 7), groundAt(walls[wall]), 14 / size, wall ? -1.2 : 1.2, -3.2 / size, .5);
-  if (!slop) return;
-  const half = [];
-  for (let i = 0; i < slop.intact.length; i++) {
-    const x = i % slop.w;
-    if (slop.intact[i] && i < slop.w * slop.h * .85 && (x > slop.w / 2) === (wall === 1)) half.push(i);
+// The wall always holds. Attacks from outside bounce off and send a shock through the sand.
+// The bottle comes from inside, so it bounces back into the picture.
+function hitWall(shot) {
+  const { wall, weight, inside } = FLIGHTS[shot.shape], inward = wall ? -1 : 1;
+  shot.blocked = true;
+  shake[wall] = weight;
+  addDust(walls[wall] - (inside ? -inward : inward) * 8 / size, shot.y, 14 / size);
+  if (inside) {
+    const spot = slop && nearestEdge(wall, .25, .6);
+    if (spot) {
+      const deeper = spot[0] + inward * Math.round(slop.h * (.12 + random() * .15));
+      if (inPicture(deeper, spot[1])) spot[0] = deeper;
+      shot.target = spot;
+      shot.spin = -.2;
+      aim(shot, ...spot, H * .1, 30);
+      return;
+    }
+  } else {
+    shocks.push({ x: walls[wall], wall, weight });
   }
-  if (!half.length) return;
-  const i = half[Math.floor(random() * half.length)];
-  const x = i % slop.w + slop.left, y = Math.floor(i / slop.w) + slop.top, radius = slop.h * (.06 + random() * .03);
-  crater(x, y, radius, wall ? -.5 : .5, -.7, 1.6);
+  shot.gravity = .27 / size;
+  if (shot.shape === 'gull') { // slides down the wall
+    shot.vx = shot.vy = 0;
+    shot.gravity = .09 / size;
+  } else {
+    shot.vx = (inside ? inward : -inward) * 1.1 / size;
+    shot.vy = -1.5 / size;
+    shot.spin *= -.5;
+  }
+}
+
+// The shock runs through the beach to the nearest part of the picture and breaks it there.
+function moveShocks() {
+  shocks = shocks.filter(shock => {
+    const inward = shock.wall ? -1 : 1;
+    if (!shock.spot || !inPicture(...shock.spot)) {
+      shock.spot = slop && nearestEdge(shock.wall, .35, .8);
+      if (!shock.spot) return false;
+      shock.speed = Math.max(3 / size, Math.abs(shock.spot[0] - shock.x) / 16);
+    }
+    shock.x += inward * shock.speed;
+    if ((shock.spot[0] - shock.x) * inward > 0) {
+      const x = Math.round(shock.x);
+      splash(x, groundAt(x), 7 / size, inward * shock.speed * .06, -2.6 * shock.weight / size, .3);
+      return true;
+    }
+    breakAt(shock.spot, shock.weight, inward);
+    return false;
+  });
+}
+
+// Finds a spot on the edge of the picture closest to a wall, between two heights.
+function nearestEdge(wall, from, to) {
+  const spots = [];
+  let nearest = slop.w;
+  for (let y = Math.floor(slop.h * from); y < slop.h * to; y++) {
+    for (let k = 0; k < slop.w; k++) {
+      const x = wall ? slop.w - 1 - k : k;
+      if (!slop.intact[y * slop.w + x]) continue;
+      spots.push([x + slop.left, y + slop.top, k]);
+      nearest = Math.min(nearest, k);
+      break;
+    }
+  }
+  const close = spots.filter(spot => spot[2] <= nearest + slop.w * .04);
+  const spot = close[Math.floor(random() * close.length)];
+  return spot && [spot[0], spot[1]];
+}
+
+function breakAt([x, y], weight, push) {
+  const radius = slop.h * (.06 + random() * .03) * (.5 + weight / 2);
+  crater(x, y, radius, push * .5, -.7, 1.6);
   breakOff(x, y, radius, Math.round(radius * (2.3 + random() * .7)));
   for (let k = 0; k < 3; k++) addDust(x + spread(radius), y + spread(radius), radius * 1.6, .8);
-  // A second, smaller hit from the same shock.
-  const j = half[Math.floor(random() * half.length)];
-  crater(j % slop.w + slop.left, Math.floor(j / slop.w) + slop.top, radius * .6, wall ? -.4 : .4, -.5, 1.2);
+}
+
+function inPicture(x, y) {
+  const px = x - slop?.left, py = y - slop?.top;
+  return px >= 0 && py >= 0 && px < slop?.w && py < slop?.h && slop.intact[py * slop.w + px] === 1;
 }
 
 // Builds the next picture from the bottom, out of sand that streams up from the beach.
@@ -606,6 +682,7 @@ function tick() {
   let busy = growRow >= 0;
   if (growRow >= 0) grow();
   moveShots();
+  moveShocks();
   moveSlabs();
   if (slop && rim.length) crumble();
   if (!slop) supportDelay = -1;
@@ -624,7 +701,7 @@ function tick() {
   }
   dust = dust.filter(cloud => cloud.life > 0);
   shake = shake.map(v => v < .03 ? 0 : v * .86);
-  return busy || supportDelay >= 0 || fly.count + slabs.length + rim.length + shots.length + dust.length + risers.length > 0 || shake.some(Boolean);
+  return busy || supportDelay >= 0 || fly.count + slabs.length + rim.length + shots.length + shocks.length + dust.length + risers.length > 0 || shake.some(Boolean);
 }
 
 const canAnimate = () => visible && !document.hidden;
@@ -837,27 +914,30 @@ const shapes = {
     box('#3c2415', 1, -8, 4, 4);
     box('#3c2415', -3, -1, 4, 4);
   },
-  gull() {
+  gull({ age, blocked }) {
     blob('#f6f8f3', 0, 0, 22, 8);
     blob('#f6f8f3', 19, -6, 7);
+    const wing = blocked ? .25 : Math.cos(age * .42); // flaps until it hits the wall
     g.fillStyle = '#8fa6a5';
     g.beginPath();
     g.moveTo(-10, -2);
-    g.quadraticCurveTo(-14, -30, -32, -32);
-    g.quadraticCurveTo(-4, -34, 9, -3);
+    g.quadraticCurveTo(-14, -30 * wing, -32, -32 * wing);
+    g.quadraticCurveTo(-4, -34 * wing, 9, -3);
     g.fill();
     box('#e98069', 25, -6, 9, 4);
     box('#143238', 20, -9, 3, 3);
   },
 };
 
+const shotScale = () => width < 700 ? .65 : 1;
+
 function drawShot(shot) {
-  const scale = width < 700 ? .65 : 1;
+  const scale = shotScale();
   g.save();
   g.translate(shot.x * size, shot.y * size);
   g.rotate(shot.angle);
   g.scale(scale, scale);
-  shapes[shot.shape]();
+  shapes[shot.shape](shot);
   g.restore();
 }
 
@@ -886,17 +966,20 @@ hint.addEventListener('animationend', event => {
   if (event.target === hint) hideHint();
 });
 
-// wall: 0 left, 1 right. Shots from inside start in the middle, others beyond the edge.
-export function launch(shape, wall, fromInside = false) {
+// Throws one of the objects in FLIGHTS. The bottle pops out of the sand in front of the picture.
+export function launch(shape) {
   if (!ready) return;
-  const outward = fromInside ? 1 : -1, side = wall ? 1 : -1;
-  const stop = walls[wall] - outward * side * 18 / size;
-  const x = fromInside ? W / 2 : wall ? W + 12 : -12;
-  const frames = fromInside ? 45 : 26, vx = (stop - x) / frames;
-  shots.push({
-    shape, wall, x, y: H * .22, vx, vy: -1 / size, gravity: 2.1 / size / frames, stop,
-    angle: 0, spin: shape === 'gull' ? 0 : .09 * Math.sign(vx), blocked: false,
-  });
+  const { wall, inside, from, to, lift, frames, reach, spin } = FLIGHTS[shape];
+  const scale = shotScale(), outward = wall ? 1 : -1;
+  const x = inside ? Math.round(W / 2) : wall ? W + 40 * scale / size : -40 * scale / size;
+  const shot = { shape, x, y: inside ? groundAt(x) - 1 : H * from, angle: inside ? -Math.PI / 2 : 0, spin, age: 0, blocked: false };
+  if (inside) {
+    shot.spin = Math.PI / 2 / frames; // cork first at the wall
+    splash(x, groundAt(x), 14 / size, 0, -3.4 / size, .8);
+    addDust(x, groundAt(x), 26 / size);
+  }
+  aim(shot, walls[wall] + (inside ? -1 : 1) * outward * (8 + reach * scale) / size, H * to, H * lift, frames);
+  shots.push(shot);
   wake();
 }
 
