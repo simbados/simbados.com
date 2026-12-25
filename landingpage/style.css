@@ -64,6 +64,8 @@ nav {
   gap: 4px 26px;
   align-items: center;
   padding: 14px max(5vw,18px);
+  max-width: calc(1200px + 2 * max(5vw,18px));
+  margin: auto;
 }
 
 nav a {
@@ -83,6 +85,8 @@ nav a:first-child {
 
 .lead {
   padding: clamp(14px,3vw,38px) max(5vw,18px) 8px;
+  max-width: calc(1200px + 2 * max(5vw,18px));
+  margin: auto;
   display: grid;
   grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
   gap: 16px 48px;
@@ -107,7 +111,9 @@ canvas:active {
 }
 
 .try {
-  padding-top: 26px;
+  background: var(--sky);
+  padding-top: clamp(20px,3vw,36px);
+  padding-bottom: 16px;
 }
 
 .top {
@@ -127,7 +133,7 @@ canvas:active {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 14px;
-  margin: 26px 0;
+  margin: 22px 0;
 }
 
 button {
@@ -142,7 +148,7 @@ button {
   padding: 20px 30px;
   text-align: left;
   background: var(--c);
-  box-shadow: 0 5px 0 #9c753f;
+  box-shadow: 0 5px 0 #7ea19b;
   position: relative;
   border-radius: 3px 7px 4px 6px;
 }
@@ -167,7 +173,7 @@ button {
 
 .signs button:hover {
   transform: translateY(2px);
-  box-shadow: 0 3px 0 #9c753f;
+  box-shadow: 0 3px 0 #7ea19b;
 }
 
 .signs button:active {
@@ -189,6 +195,7 @@ button {
 
 .scene {
   position: relative;
+  background: var(--sky);
 }
 
 .plank {
@@ -302,7 +309,7 @@ button {
 }
 
 #send {
-  --c: #9fd0c4;
+  --c: #89c4b6;
 }
 
 #inject {
