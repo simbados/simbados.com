@@ -33,7 +33,7 @@ const attacks = {
     },
   },
   send: {
-    name: 'Send data to a stranger',
+    name: 'Send data out',
     why: 'The page may not talk to servers I did not approve.',
     throwIt: () => launch('bottle'),
     attempt() {
@@ -41,7 +41,7 @@ const attacks = {
     },
   },
   inject: {
-    name: 'Inject some code',
+    name: 'Inject inline code',
     why: 'Code written straight into the page never runs.',
     throwIt: () => launch('coconut'),
     attempt() {
