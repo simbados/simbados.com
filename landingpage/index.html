@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simbados</title>
-  <meta name="description" content="AI maestro and software developer with a focus on security. This page is a sandbox: try to break it.">
+  <meta name="description" content="Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is a sandbox too: try to break it.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <noscript><link rel="stylesheet" href="noscript.css"></noscript>
@@ -17,13 +17,12 @@
   <nav><a href="#top">Simbados</a><a href="#work">Work</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
   <div class="lead" id="top">
     <h1>I build tools that keep untrusted code in its place.</h1>
-    <p>AI maestro and software developer with a focus on security. This page is a sandbox too: attack it below, or smash the picture by hand.</p>
+    <p>Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is hardened the same way: launch real attacks below, or smash the sand by hand.</p>
   </div>
-  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><div class="hint" id="hint" hidden aria-hidden="true"><i class="trail"></i><svg viewBox="0 0 70 80"><defs><g id="hand"><rect x="20" y="4" width="12" height="42" rx="6"/><rect x="32" y="23" width="11" height="24" rx="5.5"/><rect x="43" y="26" width="10" height="22" rx="5"/><rect x="53" y="30" width="9" height="19" rx="4.5"/><path d="M20 38H62V54Q62 74 44 74H37Q27 74 21 64L9 48Q5 42 10 39Q15 37 20 45Z"/></g></defs><use href="#hand" class="line"/><use href="#hand" class="skin"/><path class="fold" d="M32 30V46M43 32V46M53 35V46"/></svg><b><span class="touch">Swipe to smash</span><span class="mouse">Drag to smash</span></b></div><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
 <main>
 <section class="band try"><div class="in">
-  <div class="top"><div><h2>Try to break this page</h2><p>Each sign makes a harmless attempt. Your browser enforces the rules I gave it and reports back. The walls hold. The slop doesn't.</p></div>
+  <div class="top"><div><h2>Try to break this page</h2><p>Each sign fires a real, harmless attack. Your browser enforces this page's Content Security Policy and reports the block back. Open DevTools to watch the browser reject each one.</p></div>
   <a href="/sand">How the sand works</a></div>
   <div class="signs">
     <button id="stranger"><b>Load a stranger's script</b><span>Fetch code from another site</span></button>
@@ -31,11 +30,12 @@
     <button id="inject"><b>Inject some code</b><span>Slip a script into the page</span></button>
     <button id="pixel"><b>Plant a spy pixel</b><span>Tell someone who is reading</span></button>
   </div>
-  <ul id="log" aria-live="polite"><li id="empty">No attempts yet. The walls are fresh.</li></ul>
+  <ul id="log" aria-live="polite" aria-label="Blocked attempts log" tabindex="0"><li id="empty">No attempts yet. The walls are fresh.</li></ul>
 </div></section>
+<div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><div class="hint" id="hint" hidden aria-hidden="true"><i class="trail"></i><svg viewBox="0 0 70 80"><defs><g id="hand"><rect x="20" y="4" width="12" height="42" rx="6"/><rect x="32" y="23" width="11" height="24" rx="5.5"/><rect x="43" y="26" width="10" height="22" rx="5"/><rect x="53" y="30" width="9" height="19" rx="4.5"/><path d="M20 38H62V54Q62 74 44 74H37Q27 74 21 64L9 48Q5 42 10 39Q15 37 20 45Z"/></g></defs><use href="#hand" class="line"/><use href="#hand" class="skin"/><path class="fold" d="M32 30V46M43 32V46M53 35V46"/></svg><b><span class="touch">Swipe to smash</span><span class="mouse">Drag to smash</span></b></div><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 <section class="band sb" id="work"><div class="in">
-  <div class="why"><div><h2>Everything you run gets your keys</h2>
-  <p>AI agents now write and run code faster than anyone can read it. Each one, like every install script, starts with your permissions, right next to your files and passwords. Put it in a box first.</p></div>
+  <div class="why"><div><h2>Everything an agent runs gets your keys</h2>
+  <p>Coding agents read untrusted repos, issues and docs, then run code faster than anyone can review it. In an agentic workflow, untrusted data becomes instructions — and every tool call starts with your permissions, files and credentials. Contain the blast radius first.</p></div>
   <svg viewBox="0 0 520 300" role="img" aria-label="A bucket turned over a crab, keeping it contained">
     <path d="M0 238Q130 212 270 232T520 222V300H0Z" fill="#efd7a6"/><path d="M0 262Q170 240 330 262T520 254V300H0Z" fill="#dcb97c"/>
     <ellipse cx="292" cy="245" rx="150" ry="15" fill="#b88f55"/>
@@ -46,30 +46,30 @@
     <circle cx="244" cy="222" r="8" fill="#f6f8f3"/><circle cx="276" cy="222" r="8" fill="#f6f8f3"/><circle cx="246" cy="224" r="3.5" fill="#143238"/><circle cx="278" cy="224" r="3.5" fill="#143238"/>
   </svg></div>
   <div class="pair">
-  <div><h3>sb</h3><p>Runs any script or command line tool on macOS with only the access you grant it: which files, which programs, and whether it may use the network.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
-  <div><h3>sandbox-templates</h3><p>Ready-made Docker sandboxes for coding agents such as Claude Code, Codex and Antigravity. One command gives a project its own box, with a short list of sites it may reach.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
+  <div><h3>sb</h3><p>Go CLI that wraps any command or install script in a default-deny macOS Seatbelt (<code>sandbox-exec</code>) profile. Composable JSON policies control filesystem paths, executables and network access — with an optional vigilant prompt before anything runs.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
+  <div><h3>sandbox-templates</h3><p>Isolated Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>) for Claude Code, Codex and Antigravity. Enforces per-project domain egress allowlists, proxy-injected credentials so agents never see raw keys, host file locks and mandatory dependency checks via <code>deps.dev</code> before installing packages.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
   </div>
 </div></section>
 <section class="band views"><div class="in">
   <h2>Look inside before you install</h2>
-  <div class="pair three">
-  <div><h3>depsview</h3><p>Lists every direct and transitive dependency of a Python, npm, Go or Rust project, with release dates and security signals. Works with any public GitHub repository.</p><div class="links"><a href="https://deps.yoda.cc">Open depsview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
-  <div><h3>brewview</h3><p>Does the same for Homebrew: the full dependency tree of a formula or cask, how recently each part was updated and how often it is installed.</p><div class="links"><a href="https://brew.yoda.cc">Open brewview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
-  <div><h3>Rehab app</h3><p>And something different: an iPhone app for working through rehab training and keeping track of it. Private for now.</p></div>
+  <p class="intro">Agents reach for new packages without hesitation, amplifying typosquatting, abandoned libraries and deep transitive trees. Inspect the full graph first.</p>
+  <div class="pair">
+  <div><h3>depsview</h3><p>Resolves the full direct and transitive dependency graph of a Python, npm, Go or Rust project from any public GitHub repository or package name, surfacing release freshness and security signals (with optional Socket.dev enrichment) using zero frontend dependencies.</p><div class="links"><a href="https://deps.yoda.cc">Open depsview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
+  <div><h3>brewview</h3><p>Maps the complete dependency tree of any Homebrew formula or cask directly from the Homebrew registry — showing update cadence, install counts and transitive blast radius before you run <code>brew install</code>.</p><div class="links"><a href="https://brew.yoda.cc">Open brewview</a><a href="https://github.com/simbados/yoda.cc">Source</a></div></div>
   </div>
 </div></section>
 <section class="band bg" id="background"><div class="in">
   <h2>Background</h2>
   <div class="pair">
-  <div><h3>Now: AI maestro</h3><p>I conduct an orchestra of coding agents. I choose the piece, cue the players and keep a close ear on every one of them, because someone has to notice the wrong notes.</p></div>
-  <div><h3>Before: software developer</h3><p>I wrote the code by hand: Spring Boot services, Node.js backends, Vue frontends. That experience is how I know what good work from an agent looks like.</p></div>
+  <div><h3>Now: AI-era engineering &amp; security</h3><p>I build with coding agents every day — and engineer the guardrails that make them safe to run. Reviewing generated code isn't enough when agents operate at machine speed; security has to live in the boundaries around them.</p></div>
+  <div><h3>Foundation: full-stack systems</h3><p>Years of building production Spring Boot services, Node.js backends and Vue frontends by hand. That systems background is how I spot subtle failure modes in agent-written code and design tight isolation layers.</p></div>
   </div>
-  <p class="big">The stack used to define the job. Now the problem comes first, and the technology is whatever solves it best.</p>
+  <p class="big">The stack used to define the job. Now the problem and its trust boundaries come first.</p>
 </div></section>
 <section class="band say"><div class="in"><h2>Things I believe</h2>
-  <div><h3>Most dependencies are technical debt.</h3><p>They need constant attention, so each one has to earn its place.</p></div>
-  <div><h3>One wall is never enough.</h3><p>Every system gets breached someday. Layers decide how far the attacker gets.</p></div>
-  <div><h3>I never let AI see my secrets.</h3><p>What an agent has never seen, it can't leak.</p></div>
+  <div><h3>Most dependencies are technical debt — and attack surface.</h3><p>Every transitive package inherits your runtime trust. Each one has to earn its place.</p></div>
+  <div><h3>One wall is never enough.</h3><p>Models get prompt-injected and systems get breached. Defense in depth decides how far an attacker gets.</p></div>
+  <div><h3>Never let an agent hold your secrets.</h3><p>Keep keys behind a host-side proxy. What an agent has never seen, it can't leak.</p></div>
 </div></section>
 <section class="band end" id="contact"><div class="in"><h2>Write to me</h2><a class="mail" href="mailto:info@simbados.com">info@simbados.com</a>
   <footer><a href="https://github.com/simbados">GitHub</a><a href="/privacy">Privacy</a><span>No cookies, no dependencies.</span></footer>

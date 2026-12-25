@@ -64,6 +64,8 @@ nav {
   gap: 4px 26px;
   align-items: center;
   padding: 14px max(5vw,18px);
+  max-width: calc(1200px + 2 * max(5vw,18px));
+  margin: auto;
 }
 
 nav a {
@@ -83,6 +85,8 @@ nav a:first-child {
 
 .lead {
   padding: clamp(14px,3vw,38px) max(5vw,18px) 8px;
+  max-width: calc(1200px + 2 * max(5vw,18px));
+  margin: auto;
   display: grid;
   grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
   gap: 16px 48px;
@@ -97,7 +101,7 @@ h1 {
 canvas {
   display: block;
   width: 100%;
-  height: clamp(270px,44vw,640px);
+  height: clamp(260px,40vw,470px);
   touch-action: pan-y;
   cursor: grab;
 }
@@ -107,7 +111,9 @@ canvas:active {
 }
 
 .try {
-  padding-top: 26px;
+  background: var(--sky);
+  padding-top: clamp(20px,3vw,36px);
+  padding-bottom: 16px;
 }
 
 .top {
@@ -127,7 +133,7 @@ canvas:active {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 14px;
-  margin: 26px 0;
+  margin: 22px 0;
 }
 
 button {
@@ -142,7 +148,7 @@ button {
   padding: 20px 30px;
   text-align: left;
   background: var(--c);
-  box-shadow: 0 5px 0 #9c753f;
+  box-shadow: 0 5px 0 #7ea19b;
   position: relative;
   border-radius: 3px 7px 4px 6px;
 }
@@ -167,7 +173,7 @@ button {
 
 .signs button:hover {
   transform: translateY(2px);
-  box-shadow: 0 3px 0 #9c753f;
+  box-shadow: 0 3px 0 #7ea19b;
 }
 
 .signs button:active {
@@ -189,6 +195,7 @@ button {
 
 .scene {
   position: relative;
+  background: var(--sky);
 }
 
 .plank {
@@ -294,7 +301,7 @@ button {
 #repair {
   position: absolute;
   right: max(7vw,18px);
-  bottom: 4px;
+  bottom: 10px;
 }
 
 #stranger {
@@ -302,7 +309,7 @@ button {
 }
 
 #send {
-  --c: #9fd0c4;
+  --c: #89c4b6;
 }
 
 #inject {
@@ -329,15 +336,47 @@ button {
 #log {
   list-style: none;
   padding: 0;
+  height: 124px;
+  overflow-y: scroll;
   border-top: 2px solid var(--ink);
+  border-bottom: 1px solid #14323855;
+}
+
+#log::-webkit-scrollbar {
+  width: 8px;
+}
+
+#log::-webkit-scrollbar-track {
+  background: #14323818;
+  border-radius: 4px;
+}
+
+#log::-webkit-scrollbar-thumb {
+  background: #14323877;
+  border-radius: 4px;
+}
+
+#log::-webkit-scrollbar-thumb:hover {
+  background: #143238bb;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  #log {
+    scrollbar-width: thin;
+    scrollbar-color: #14323877 #14323818;
+  }
 }
 
 #log li {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.3fr);
   gap: 4px 28px;
-  padding: 13px 0;
+  padding: 10px 8px 10px 0;
   border-bottom: 1px solid #14323855;
+}
+
+#log li:last-child {
+  border-bottom: 0;
 }
 
 #log code {
@@ -383,15 +422,21 @@ h3 {
   background: var(--coral);
 }
 
+.intro {
+  font-size: clamp(18px,1.8vw,21px);
+  line-height: 1.45;
+  margin: 14px 0 34px;
+  max-width: 58ch;
+}
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 34px 70px;
 }
 
-.three {
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 34px 50px;
+.pair code {
+  font: .9em/1.4 ui-monospace,Menlo,Consolas,monospace;
 }
 
 h2+.pair {
@@ -400,7 +445,7 @@ h2+.pair {
 
 .pair p {
   margin: 12px 0 16px;
-  max-width: 44ch;
+  max-width: 48ch;
 }
 
 .links {
@@ -439,12 +484,7 @@ h2+.pair {
 .say p {
   font-size: 19px;
   margin-top: 6px;
-}
-
-@media(min-width:861px) {
-  .say p {
-    white-space: nowrap;
-  }
+  max-width: 64ch;
 }
 
 .end {
@@ -468,7 +508,7 @@ footer {
   .signs {
     grid-template-columns: 1fr 1fr;
   }
-  .lead,.why,.three {
+  .lead,.why {
     grid-template-columns: minmax(0,1fr);
   }
 }
@@ -498,6 +538,9 @@ footer {
   }
   .pair,#log li {
     grid-template-columns: minmax(0,1fr);
+  }
+  #log {
+    height: 134px;
   }
 }
 
