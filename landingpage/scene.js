@@ -847,24 +847,35 @@ function dig(event) {
   wake();
 }
 
-// A touch may turn out to be a scroll, so it only digs once it moves sideways or ends as a tap.
-let digging = false;
+// A touch may turn out to be a scroll. It waits until the finger has clearly moved:
+// sideways digs, anything else is left to the browser. A touch that stays put is a tap.
+const TOUCH_SLOP = 8;
+let gesture = null; // null, 'waiting' or 'digging'
+let touchStart = null;
 canvas.addEventListener('pointerdown', event => {
   if (!ready || !event.isPrimary || event.button !== 0) return;
   lastDig = null;
-  digging = true;
+  touchStart = [event.clientX, event.clientY];
+  gesture = event.pointerType === 'touch' ? 'waiting' : 'digging';
   canvas.setPointerCapture(event.pointerId);
-  if (event.pointerType !== 'touch') dig(event);
+  if (gesture === 'digging') dig(event);
 });
 canvas.addEventListener('pointermove', event => {
-  if (digging && event.isPrimary) dig(event);
+  if (!gesture || !event.isPrimary) return;
+  if (gesture === 'waiting') {
+    const dx = Math.abs(event.clientX - touchStart[0]), dy = Math.abs(event.clientY - touchStart[1]);
+    if (Math.max(dx, dy) < TOUCH_SLOP) return;
+    gesture = dx > dy ? 'digging' : null;
+  }
+  if (gesture) dig(event);
 });
 canvas.addEventListener('pointerup', event => {
-  if (digging && event.isPrimary && !lastDig) dig(event);
-  if (event.isPrimary) digging = false;
+  if (!event.isPrimary) return;
+  if (gesture === 'waiting') dig(event);
+  gesture = null;
 });
 canvas.addEventListener('pointercancel', event => {
-  if (event.isPrimary) digging = false;
+  if (event.isPrimary) gesture = null;
 });
 
 build();
