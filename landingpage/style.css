@@ -205,6 +205,92 @@ button {
   pointer-events: none;
 }
 
+.hint {
+  position: absolute;
+  inset: 38% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+  animation: hint 5s both;
+}
+
+.hint[hidden] {
+  display: none;
+}
+
+.hint svg {
+  width: clamp(48px, 6vw, 72px);
+  animation: swipe 2.4s ease-in-out 2 both;
+}
+
+.hint .line {
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.hint .skin {
+  fill: var(--foam);
+}
+
+.hint .fold {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.hint .trail {
+  position: absolute;
+  top: 6px;
+  width: clamp(180px, 34vw, 380px);
+  border-top: 6px dotted var(--foam);
+  filter: drop-shadow(0 1px 1px var(--ink));
+  animation: trail 2.4s ease-in-out 2 both;
+}
+
+.hint b {
+  padding: 5px 14px;
+  background: var(--ink);
+  color: var(--foam);
+  border-radius: 3px 7px 4px 6px;
+}
+
+.hint .touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hint .touch {
+    display: inline;
+  }
+
+  .hint .mouse {
+    display: none;
+  }
+}
+
+@keyframes hint {
+  0%, 100% { opacity: 0; }
+  8%, 92% { opacity: 1; }
+}
+
+@keyframes swipe {
+  0%, 12% { transform: translateX(calc(clamp(180px, 34vw, 380px) / -2)); }
+  80%, 100% { transform: translateX(calc(clamp(180px, 34vw, 380px) / 2)); }
+}
+
+@keyframes trail {
+  0%, 12% { clip-path: inset(-4px 100% -4px 0); }
+  80%, 100% { clip-path: inset(-4px 0 -4px 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint, .hint svg, .hint .trail {
+    animation: none;
+  }
+}
+
 #repair {
   position: absolute;
   right: max(7vw,18px);
