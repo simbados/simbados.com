@@ -4,7 +4,7 @@
 const EMPTY = 0, SAND = 1, SLOP = 2, WALL = 3;
 const BEACH = [239, 215, 166];
 const FRAME = [['#7d4f12', 3], ['#f6d777', 2], ['#a8741f', 1]]; // color, outer edge in units of 3 pixels
-const PICTURES = ['slop-kitten.webp', 'slop-puppy.webp', 'slop-tiger.webp'];
+const PICTURES = ['slop-kitten', 'slop-puppy', 'slop-tiger'];
 const MAX_FLYING = 40000;
 
 const canvas = document.getElementById('scene');
@@ -15,6 +15,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = Math.random;
 const spread = amount => (random() - .5) * amount;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const pictureUrl = index => `${PICTURES[index]}${Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2)) <= 900 ? '-sm' : ''}.webp`;
 
 let current = Math.floor(random() * PICTURES.length); // a different start on each visit
 let photo = new Image(), nextPhoto = null, waiting = false;
@@ -23,14 +24,16 @@ let ready = false;               // the picture has loaded, or failed to
 let W, H, size, gravity;         // grid size in cells, cell size in pixels, cells per step²
 let width, height, ratio;        // canvas size in CSS pixels, device pixel ratio
 let front, color, grip;          // per cell in front: kind, RGB, how well a grain holds on a slope
+let rowActive, nextActive;       // per row: whether settle() needs to scan it
 let top;                         // per column: the highest grain
 let walls, wallTop, shake;
 let buffer, bufferCtx, image;    // one pixel per cell, scaled up when painted
+let skyBuffer;                   // cached static sky, sea and wet sand backdrop
 let slop = null, oldSlop = null; // the picture, and the one it replaces
 let growRow = -1;                // while regenerating: the next row to restore
 let slabs = [], rim = [], shots = [], dust = [], risers = [];
 let puff;                        // a soft dot, used for dust
-let needsSupport = false, running = false, slice = 0;
+let supportDelay = -1, running = false, pendingWake = false, visible = true, slice = 0;
 
 // Flying grains, stored in flat arrays because there can be thousands.
 const fly = {
@@ -63,7 +66,10 @@ function build() {
   H = Math.ceil(height / size);
   front = new Uint8Array(W * H);
   color = new Uint8ClampedArray(W * H * 3);
-  grip = Uint8Array.from({ length: W * H }, () => random() * 256);
+  grip = new Uint8Array(W * H);
+  for (let i = 0; i < grip.length; i++) grip[i] = (random() * 256) | 0;
+  rowActive = new Uint8Array(H);
+  nextActive = new Uint8Array(H);
   top = new Int16Array(W);
   const edge = Math.round(W * .055);
   walls = [edge, W - edge];
@@ -74,6 +80,10 @@ function build() {
   buffer = newCanvas(W, H);
   bufferCtx = buffer.getContext('2d');
   image = bufferCtx.createImageData(W, H);
+  skyBuffer = newCanvas(canvas.width, canvas.height);
+  const skyCtx = skyBuffer.getContext('2d');
+  skyCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  renderSky(skyCtx);
   puff = newCanvas(64, 64);
   const soft = puff.getContext('2d'), fade = soft.createRadialGradient(32, 32, 0, 32, 32, 32);
   fade.addColorStop(0, 'rgba(236, 214, 172, .5)');
@@ -82,12 +92,24 @@ function build() {
   soft.fillRect(0, 0, 64, 64);
 
   slop = framePicture();
-  slop?.intact.fill(1);
+  if (slop) { slop.intact.fill(1); slop.dirty = true; }
   oldSlop = null;
   growRow = -1;
+  supportDelay = -1;
   slabs = []; rim = []; shots = []; dust = []; risers = [];
   fly.count = 0;
   repair.hidden = !waiting;
+  draw();
+}
+
+function wakeRows(y) {
+  for (let r = Math.max(0, y - 1); r <= Math.min(H - 2, y + 1); r++) rowActive[r] = 1;
+}
+
+function mountPicture() {
+  ready = true;
+  slop = framePicture();
+  if (slop) { slop.intact.fill(1); slop.dirty = true; }
   draw();
 }
 
@@ -132,6 +154,9 @@ function framePicture() {
   return {
     left: Math.round((W - w) / 2), top: floor - h, w, h, sharp, mask,
     intact: new Uint8Array(w * h),
+    seen: new Uint8Array(w * h),
+    queue: new Int32Array(w * h),
+    dirty: true, lastFrom: -1, lastTo: -1,
     pixels: small.getImageData(0, 0, w, h).data,
     maskImage: mask.getContext('2d').createImageData(w, h),
     layer: newCanvas(sharp.width, sharp.height),
@@ -155,7 +180,6 @@ function launchGrain(x, y, vx, vy, source, from, kind) {
 function damaged() {
   hideHint();
   repair.hidden = false;
-  fetchNext();
 }
 
 // Loosens one grain of the picture, given in picture coordinates.
@@ -163,6 +187,7 @@ function release(px, py, vx, vy) {
   const i = py * slop.w + px;
   if (!slop.intact[i]) return;
   slop.intact[i] = 0;
+  slop.dirty = true;
   launchGrain(px + slop.left, py + slop.top, vx, vy, slop.pixels, i * 4, SLOP);
 }
 
@@ -191,7 +216,7 @@ function crater(cx, cy, radius, pushX, pushY, power) {
     }
   }
   if (!hit) return;
-  needsSupport = true;
+  supportDelay = 0;
   damaged();
 }
 
@@ -212,7 +237,7 @@ function breakOff(cx, cy, inner, outer) {
     }
   }
   for (const cells of found) makeSlab(cells, 2 + random() * 22);
-  needsSupport = true;
+  supportDelay = 0;
 }
 
 // Takes cells out of the picture and turns them into one falling piece.
@@ -234,6 +259,7 @@ function makeSlab(cells, delay = 0) {
     slop.intact[i] = 0;
     maskImage.data[((Math.floor(i / slop.w) - y0) * w + i % slop.w - x0) * 4 + 3] = 255;
   }
+  slop.dirty = true;
   const mask = newCanvas(w, h), scale = size * ratio;
   mask.getContext('2d').putImageData(maskImage, 0, 0);
   const cut = (paint) => {
@@ -273,29 +299,45 @@ function crumble() {
     for (const [nx, ny] of [[x, y - 1], [x - 1, y], [x + 1, y]]) {
       if (energy > 1 && nx >= 0 && nx < w && ny >= 0) next.push({ x: nx, y: ny, energy: energy - .6 - random(), age: 0 });
     }
-    needsSupport = true;
+    if (supportDelay < 0) supportDelay = 8;
   }
   rim = next;
+  if (!rim.length && supportDelay > 0) supportDelay = 0;
 }
 
 // Whatever is no longer connected to the foot of the picture falls as one piece.
 function dropUnsupported() {
-  const { w, h, intact } = slop, seen = new Uint8Array(w * h);
-  const collect = starts => {
-    const found = [];
-    const visit = i => { if (intact[i] && !seen[i]) { seen[i] = 1; found.push(i); } };
-    starts.forEach(visit);
-    for (let n = 0; n < found.length; n++) {
-      const i = found[n], x = i % w;
+  const { w, h, intact, seen, queue } = slop;
+  seen.fill(0);
+  const flood = (startList, collect) => {
+    let head = 0, tail = 0;
+    const visit = i => {
+      if (intact[i] && !seen[i]) { seen[i] = 1; queue[tail++] = i; }
+    };
+    for (let s = 0; s < startList.length; s++) visit(startList[s]);
+    while (head < tail) {
+      const i = queue[head++], x = i % w;
       if (i >= w) visit(i - w);
       if (i < w * (h - 1)) visit(i + w);
       if (x > 0) visit(i - 1);
       if (x < w - 1) visit(i + 1);
     }
-    return found;
+    return collect ? Array.from(queue.subarray(0, tail)) : null;
   };
-  collect(Array.from({ length: w }, (_, x) => w * (h - 1) + x));
-  for (let i = 0; i < intact.length; i++) if (intact[i] && !seen[i]) makeSlab(collect([i]));
+  let head = 0, tail = 0;
+  const footStart = w * (h - 1);
+  for (let x = 0; x < w; x++) {
+    const i = footStart + x;
+    if (intact[i] && !seen[i]) { seen[i] = 1; queue[tail++] = i; }
+  }
+  while (head < tail) {
+    const i = queue[head++], x = i % w;
+    if (i >= w && intact[i - w] && !seen[i - w]) { seen[i - w] = 1; queue[tail++] = i - w; }
+    if (i < footStart && intact[i + w] && !seen[i + w]) { seen[i + w] = 1; queue[tail++] = i + w; }
+    if (x > 0 && intact[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; queue[tail++] = i - 1; }
+    if (x < w - 1 && intact[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; queue[tail++] = i + 1; }
+  }
+  for (let i = 0; i < intact.length; i++) if (intact[i] && !seen[i]) makeSlab(flood([i], true));
 }
 
 // Throws up sand that lies in front: the beach, or what has already fallen.
@@ -303,14 +345,16 @@ function splash(cx, cy, radius, pushX, pushY, share = 1) {
   const reach = raggedRadius(radius), far = Math.ceil(radius * 1.2);
   let hit = false;
   for (let y = Math.max(0, cy - far); y <= Math.min(H - 3, cy + far); y++) {
+    let rowHit = false;
     for (let x = Math.max(0, cx - far); x <= Math.min(W - 1, cx + far); x++) {
       const i = y * W + x;
       if ((front[i] !== SAND && front[i] !== SLOP) || random() > share) continue;
       if (Math.hypot(x - cx, y - cy) > reach(Math.atan2(y - cy, x - cx))) continue;
       launchGrain(x, y, pushX * (.3 + random()) + spread(1.4), pushY * (.3 + random()) - random() * 1.2, color, i * 3, front[i]);
       front[i] = EMPTY;
-      hit = true;
+      hit = rowHit = true;
     }
+    if (rowHit) wakeRows(y);
   }
   if (hit) damaged();
 }
@@ -324,13 +368,21 @@ function addDust(x, y, radius, strength = 1) {
 // Loose sand slides off slopes that are too steep. Weaker grips give gentler heaps, up to about 40 degrees.
 function settle() {
   let moved = false;
-  const move = (i, to) => {
+  nextActive.fill(0);
+  const wakeNext = y => {
+    if (y > 0) { rowActive[y - 1] = 1; nextActive[y - 1] = 1; }
+    nextActive[y] = 1;
+    if (y < H - 2) nextActive[y + 1] = 1;
+  };
+  const move = (i, to, y) => {
     front[to] = front[i];
     front[i] = EMPTY;
     color.copyWithin(to * 3, i * 3, i * 3 + 3);
+    wakeNext(y);
     moved = true;
   };
   for (let y = H - 2; y >= 0; y--) {
+    if (!rowActive[y]) continue;
     const fromLeft = random() < .5;
     for (let k = 0; k < W; k++) {
       const x = fromLeft ? k : W - 1 - k, i = y * W + x, kind = front[i];
@@ -340,22 +392,25 @@ function settle() {
         if (y < H - 2 && front[below + W] === EMPTY) {
           launchGrain(x, y, 0, .8, color, i * 3, kind);
           front[i] = EMPTY;
+          wakeNext(y);
           moved = true;
         } else {
-          move(i, below);
+          move(i, below, y);
         }
         continue;
       }
       const first = random() < .5 ? 1 : -1;
-      for (const side of [first, -first]) {
+      for (let s = 0; s < 2; s++) {
+        const side = s ? -first : first;
         if (x + side < 0 || x + side >= W || front[i + side] !== EMPTY) continue;
-        if (front[below + side] === EMPTY) { move(i, below + side); break; }
+        if (front[below + side] === EMPTY) { move(i, below + side, y); break; }
         // On gentler slopes some grains hold on.
         if (grip[i] > 150 || x + side * 2 < 0 || x + side * 2 >= W) continue;
-        if (front[i + side * 2] === EMPTY && front[below + side * 2] === EMPTY) { move(i, below + side * 2); break; }
+        if (front[i + side * 2] === EMPTY && front[below + side * 2] === EMPTY) { move(i, below + side * 2, y); break; }
       }
     }
   }
+  [rowActive, nextActive] = [nextActive, rowActive];
   return moved;
 }
 
@@ -379,6 +434,7 @@ function moveGrains() {
         if (cy < H - 2 && random() < .25 && (front[cy * W + cx] === SAND || front[cy * W + cx] === SLOP)) {
           const hit = cy * W + cx, hitKind = front[hit];
           front[hit] = EMPTY;
+          wakeRows(cy);
           launchGrain(cx, cy - 1, spread(speed * .12), -speed * .22 * random(), color, hit * 3, hitKind);
         }
         vx[n] = vx[n] * .4 + spread(speed * .12);
@@ -407,6 +463,7 @@ function land(n) {
   if (front[i] !== EMPTY) return;
   front[i] = fly.kind[n];
   for (let c = 0; c < 3; c++) color[i * 3 + c] = fly.rgb[n * 3 + c];
+  wakeRows(y);
 }
 
 function moveSlabs() {
@@ -511,9 +568,11 @@ function grow() {
   const rows = Math.max(1, Math.round(H / 95));
   for (let k = 0; k < rows && growRow >= 0; k++, growRow--) {
     layBeachRow(growRow);
+    wakeRows(growRow);
     const py = slop ? growRow - slop.top : -1;
     if (slop && py >= 0 && py < slop.h) {
       slop.intact.fill(1, py * slop.w, (py + 1) * slop.w);
+      slop.dirty = true;
       if (py > 0 && !reducedMotion) for (let n = 0; n < slop.w / 14; n++) {
         const px = Math.floor(random() * slop.w), x = px + slop.left;
         const goal = Math.max(0, py - 24 - Math.floor(random() * 10));
@@ -523,14 +582,18 @@ function grow() {
   }
   // Meanwhile the old heaps sink into the beach.
   for (let i = 0; i < front.length; i++) {
-    if (front[i] === SLOP && (growRow < 0 || random() < .06)) front[i] = EMPTY;
+    if (front[i] === SLOP && (growRow < 0 || random() < .06)) {
+      front[i] = EMPTY;
+      wakeRows((i / W) | 0);
+    }
   }
   if (growRow >= 0) return;
   // Tidy up what moved while the picture was growing.
   for (let y = 0; y < H; y++) layBeachRow(y);
+  rowActive.fill(0);
   fly.count = 0;
   oldSlop = null;
-  needsSupport = true; // someone may have cut through the foot meanwhile
+  supportDelay = slop ? 0 : -1; // someone may have cut through the foot meanwhile
   if (!slop || slop.intact.every(Boolean)) repair.hidden = !waiting;
 }
 
@@ -545,7 +608,11 @@ function tick() {
   moveShots();
   moveSlabs();
   if (slop && rim.length) crumble();
-  if (slop && needsSupport) { dropUnsupported(); needsSupport = false; }
+  if (!slop) supportDelay = -1;
+  else if (supportDelay >= 0) {
+    if (supportDelay === 0) { dropUnsupported(); supportDelay = -1; }
+    else supportDelay--;
+  }
   moveGrains();
   moveRisers();
   for (let k = 0; k < 2; k++) busy = settle() || busy;
@@ -557,8 +624,10 @@ function tick() {
   }
   dust = dust.filter(cloud => cloud.life > 0);
   shake = shake.map(v => v < .03 ? 0 : v * .86);
-  return busy || fly.count + slabs.length + rim.length + shots.length + dust.length + risers.length > 0 || shake.some(Boolean);
+  return busy || supportDelay >= 0 || fly.count + slabs.length + rim.length + shots.length + dust.length + risers.length > 0 || shake.some(Boolean);
 }
+
+const canAnimate = () => visible && !document.hidden;
 
 function wake() {
   if (reducedMotion) {
@@ -572,12 +641,14 @@ function wake() {
     slice = setTimeout(work);
     return;
   }
+  if (!canAnimate()) { pendingWake = true; return; }
   if (running) return;
   running = true;
   let last = performance.now(), due = 1;
   const frame = now => {
+    if (!canAnimate()) { running = false; pendingWake = true; return; }
     // Always 60 steps per second, whatever the refresh rate of the screen.
-    due = Math.min(due + Math.max(0, now - last) * .06, 3);
+    due = Math.min(due + Math.max(0, now - last) * .06, 2);
     last = now;
     for (; due >= 1 && running; due--) running = tick();
     draw();
@@ -590,7 +661,7 @@ function wake() {
 
 function draw() {
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawSky();
+  g.drawImage(skyBuffer, 0, 0, width, height);
   drawWalls();
   if (oldSlop) drawPicture(oldSlop, 0, growRow - slop.top + 1);
   if (slop) drawPicture(slop, 0, slop.h);
@@ -605,39 +676,39 @@ function draw() {
   shots.forEach(drawShot);
 }
 
-function drawSky() {
+function renderSky(ctx) {
   const horizon = height * .52, sunX = width * .76;
-  let fill = g.createLinearGradient(0, 0, 0, horizon);
+  let fill = ctx.createLinearGradient(0, 0, 0, horizon);
   fill.addColorStop(0, '#cfe6df');
   fill.addColorStop(1, '#f7ecd0');
-  g.fillStyle = fill;
-  g.fillRect(0, 0, width, horizon);
-  g.fillStyle = '#f3bd57';
-  g.beginPath();
-  g.arc(sunX, horizon - height * .1, height * .2, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#8fbdb5';
-  g.beginPath();
-  g.moveTo(0, horizon);
-  g.quadraticCurveTo(width * .12, horizon - height * .16, width * .33, horizon);
-  g.fill();
-  fill = g.createLinearGradient(0, horizon, 0, height * .85);
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, width, horizon);
+  ctx.fillStyle = '#f3bd57';
+  ctx.beginPath();
+  ctx.arc(sunX, horizon - height * .1, height * .2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#8fbdb5';
+  ctx.beginPath();
+  ctx.moveTo(0, horizon);
+  ctx.quadraticCurveTo(width * .12, horizon - height * .16, width * .33, horizon);
+  ctx.fill();
+  fill = ctx.createLinearGradient(0, horizon, 0, height * .85);
   fill.addColorStop(0, '#3f8f90');
   fill.addColorStop(1, '#8cc8bb');
-  g.fillStyle = fill;
-  g.fillRect(0, horizon, width, height - horizon);
-  g.fillStyle = '#f6dfa3aa';
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, horizon, width, height - horizon);
+  ctx.fillStyle = '#f6dfa3aa';
   for (let i = 0; i < 7; i++) {
     const half = width * (.11 - i * .011);
-    g.fillRect(sunX - half + (i % 2 ? 12 : -8), horizon + 6 + i * height * .034, half * 2, 3);
+    ctx.fillRect(sunX - half + (i % 2 ? 12 : -8), horizon + 6 + i * height * .034, half * 2, 3);
   }
   // Wet sand, visible where someone digs deep.
-  g.fillStyle = '#c9a368';
-  g.beginPath();
-  g.moveTo(0, height);
-  for (let x = 0; x <= W; x += 4) g.lineTo(x * size, (groundAt(x) + 2) * size);
-  g.lineTo(width, height);
-  g.fill();
+  ctx.fillStyle = '#c9a368';
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  for (let x = 0; x <= W; x += 4) ctx.lineTo(x * size, (groundAt(x) + 2) * size);
+  ctx.lineTo(width, height);
+  ctx.fill();
 }
 
 function drawWalls() {
@@ -656,25 +727,33 @@ function drawWalls() {
 }
 
 // The sharp picture, cut out where its grains are still in place, with a dark edge for thickness.
-function drawPicture({ left, top: pictureTop, w, sharp, mask, maskImage, layer, edge, intact }, fromRow, toRow) {
-  for (let i = 0; i < intact.length; i++) {
-    const row = Math.floor(i / w);
-    maskImage.data[i * 4 + 3] = intact[i] && row >= fromRow && row < toRow ? 255 : 0;
+function drawPicture(pic, fromRow, toRow) {
+  if (toRow <= fromRow) return;
+  const { left, top: pictureTop, w, sharp, mask, maskImage, layer, edge, intact } = pic;
+  if (pic.dirty || pic.lastFrom !== fromRow || pic.lastTo !== toRow) {
+    const data = maskImage.data;
+    for (let i = 0; i < intact.length; i++) {
+      const row = (i / w) | 0;
+      data[i * 4 + 3] = intact[i] && row >= fromRow && row < toRow ? 255 : 0;
+    }
+    mask.getContext('2d').putImageData(maskImage, 0, 0);
+    const cut = (target, paint) => {
+      const ctx = target.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalCompositeOperation = 'copy';
+      ctx.drawImage(mask, 0, 0, target.width, target.height);
+      ctx.globalCompositeOperation = 'source-in';
+      paint(ctx);
+    };
+    cut(edge, ctx => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, edge.width, edge.height); });
+    cut(layer, ctx => ctx.drawImage(sharp, 0, 0));
+    pic.dirty = false;
+    pic.lastFrom = fromRow;
+    pic.lastTo = toRow;
   }
-  mask.getContext('2d').putImageData(maskImage, 0, 0);
-  const cut = (target, paint) => {
-    const ctx = target.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalCompositeOperation = 'copy';
-    ctx.drawImage(mask, 0, 0, target.width, target.height);
-    ctx.globalCompositeOperation = 'source-in';
-    paint(ctx);
-    return target;
-  };
-  const place = [left * size, pictureTop * size, layer.width / ratio, layer.height / ratio];
-  const [x, y, ...area] = place;
-  g.drawImage(cut(edge, ctx => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, edge.width, edge.height); }), x + 3, y + 3, ...area);
-  g.drawImage(cut(layer, ctx => ctx.drawImage(sharp, 0, 0)), x, y, ...area);
+  const x = left * size, y = pictureTop * size, dw = layer.width / ratio, dh = layer.height / ratio;
+  g.drawImage(edge, x + 3, y + 3, dw, dh);
+  g.drawImage(layer, x, y, dw, dh);
 }
 
 function drawSlab(slab) {
@@ -821,11 +900,11 @@ export function launch(shape, wall, fromInside = false) {
   wake();
 }
 
-// Loads the next picture once someone starts smashing the current one.
+// Loads the next picture when the visitor approaches or clicks Regenerate.
 function fetchNext() {
   if (nextPhoto) return;
   nextPhoto = new Image();
-  nextPhoto.src = PICTURES[(current + 1) % PICTURES.length];
+  nextPhoto.src = pictureUrl((current + 1) % PICTURES.length);
 }
 
 // On a slow connection the button says that something is happening.
@@ -853,6 +932,7 @@ function regenerate() {
   wake();
 }
 
+for (const type of ['pointerenter', 'focus']) repair.addEventListener(type, fetchNext);
 repair.addEventListener('click', () => {
   fetchNext();
   if (nextPhoto.complete) { regenerate(); return; }
@@ -903,8 +983,37 @@ canvas.addEventListener('pointercancel', event => {
   if (event.isPrimary) gesture = null;
 });
 
+const onVisibility = () => {
+  if (canAnimate() && pendingWake) { pendingWake = false; wake(); }
+};
+new IntersectionObserver(([entry]) => {
+  visible = entry.isIntersecting;
+  onVisibility();
+}).observe(canvas);
+document.addEventListener('visibilitychange', onVisibility);
+
+function maybeUpgradePhoto() {
+  const wanted = pictureUrl(current);
+  if (wanted.endsWith('-sm.webp')) return;
+  if (nextPhoto && nextPhoto.src.endsWith('-sm.webp')) nextPhoto = null;
+  if (photo.naturalWidth && photo.naturalWidth < 1000 && !photo.src.endsWith(wanted)) {
+    const full = new Image();
+    full.addEventListener('load', () => { photo = full; mountPicture(); }, { once: true });
+    full.src = wanted;
+  }
+}
+
 build();
-for (const type of ['load', 'error']) photo.addEventListener(type, () => { ready = true; build(); });
+for (const type of ['load', 'error']) photo.addEventListener(type, mountPicture);
 photo.addEventListener('load', () => inView.observe(canvas), { once: true });
-photo.src = PICTURES[current];
-addEventListener('resize', () => { if (canvas.clientWidth !== width) build(); });
+photo.src = pictureUrl(current);
+let resizeTimer = 0;
+addEventListener('resize', () => {
+  if (canvas.clientWidth === width) return;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (canvas.clientWidth === width) return;
+    build();
+    maybeUpgradePhoto();
+  }, 150);
+});
