@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How the sand works — Simbados</title>
-  <meta name="description" content="How the sand on simbados.com works: a grid, one falling rule and a canvas.">
+  <meta name="description" content="How the sand on simbados.com works, in short.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <noscript><link rel="stylesheet" href="noscript.css"></noscript>
@@ -16,32 +16,15 @@
   <nav><a href="/">Simbados</a><a href="/#work">Work</a><a href="/#background">Background</a><a href="/#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
   <div class="lead">
     <h1>How the sand works</h1>
-    <p>No physics library, only about 850 lines of plain JavaScript. Drag across the picture to see them at work.</p>
+    <p>Lots of tiny squares that know how to fall.</p>
   </div>
   <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
 <main class="band"><div class="in"><div class="prose">
-  <p>A canvas is a blank picture that JavaScript paints. It has no idea what sand is, so the script keeps its own model of the beach and repaints it for every frame.</p>
-  <h2>The slop is real</h2>
-  <p>The pictures come from an AI image generator. The script shrinks a copy until one pixel is one grain, which gives every grain its color. You see the sharp picture wherever its grains are still in place, and colored sand once they fly.</p>
-  <h2>A hit breaks it like dry sand</h2>
-  <p>The center bursts into grains. Around it, whole pieces crack off, hang on for a moment, then tip and fall. They crumble from below as they sink into the sand, so a heap often still shows a smeared version of the picture. The edges of the hole keep trickling for a while, fastest where nothing holds them from below.</p>
-  <h2>Undercut slop collapses</h2>
-  <p>After each hit, the script starts at the foot of the picture and spreads through everything still connected to it. Whatever it can't reach has lost its support and comes down in one piece.</p>
-  <h2>Flying grains obey gravity</h2>
-  <p>Each one has its own speed, gets faster as it falls, bounces a little and sometimes kicks up another. The faster it is, the longer the streak it leaves.</p>
-  <h2>Heaps follow three rules</h2>
-  <ol>
-    <li>If there is room below, fall.</li>
-    <li>If not, slide down to the left or right.</li>
-    <li>If the slope is gentle, some grains hold on and others still slip.</li>
-  </ol>
-  <p>The third rule matters most. Without it, every heap would be a perfect 45 degree triangle. The beach follows the same rules, so you can dig craters into it.</p>
-  <h2>It rests when you do</h2>
-  <p>Once everything has settled, the animation stops completely. If your device asks for reduced motion, you see only the result.</p>
-  <h2>Regenerating</h2>
-  <p>Sand streams up from the beach and builds the next of three pictures: a kitten, a puppy and a tiger cub. Same crown, same armour, same rainbow, as usual.</p>
-  <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">Read the code on GitHub</a></p>
+  <p>The picture is cut into tens of thousands of grains, and each one keeps its color. Hit it and they drop. If there is room underneath, a grain falls. If not, it slides sideways until it finds a spot. That is enough to make a heap.</p>
+  <p>Cut away too much at the bottom and everything above comes down in one go. That's the best part, try it.</p>
+  <p>The pictures came out of an AI image generator, so nobody will miss them. The sand is plain JavaScript, no libraries.</p>
+  <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">See the code on GitHub</a></p>
 </div></div></main>
 <section class="band end"><div class="in">
   <footer><a href="/">Home</a><a href="https://github.com/simbados">GitHub</a><a href="privacy.html">Privacy</a></footer>
