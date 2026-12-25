@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How the sand works — Simbados</title>
+  <meta name="description" content="How the sand on simbados.com works, in short.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <noscript><link rel="stylesheet" href="noscript.css"></noscript>
+  <script type="module" src="scene.js"></script>
+</head>
+<body>
+<noscript><p class="off">The sand needs JavaScript. Everything else works without it.</p></noscript>
+<header>
+  <nav><a href="/">Simbados</a><a href="/#work">Work</a><a href="/#background">Background</a><a href="/#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
+  <div class="lead">
+    <h1>How the sand works</h1>
+    <p>Lots of tiny squares that know how to fall.</p>
+  </div>
+  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a crowned baby animal in golden armour in front of a castle, waterfalls and a rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
+</header>
+<main class="band"><div class="in"><div class="prose">
+  <p>The picture is cut into tens of thousands of grains, and each one keeps its color. Hit it and they drop. If there is room underneath, a grain falls. If not, it slides sideways until it finds a spot. That is enough to make a heap.</p>
+  <p>Cut away too much at the bottom and everything above comes down in one go. That's the best part, try it.</p>
+  <p>The pictures came out of an AI image generator, so nobody will miss them. The sand is plain JavaScript, no libraries.</p>
+  <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">See the code on GitHub</a></p>
+</div></div></main>
+<section class="band end"><div class="in">
+  <footer><a href="/">Home</a><a href="https://github.com/simbados">GitHub</a><a href="privacy.html">Privacy</a></footer>
+</div></section>
+</body>
+</html>
