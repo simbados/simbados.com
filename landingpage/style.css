@@ -97,7 +97,7 @@ h1 {
 canvas {
   display: block;
   width: 100%;
-  height: clamp(270px,44vw,640px);
+  height: clamp(260px,40vw,470px);
   touch-action: pan-y;
   cursor: grab;
 }
@@ -294,7 +294,7 @@ button {
 #repair {
   position: absolute;
   right: max(7vw,18px);
-  bottom: 4px;
+  bottom: 10px;
 }
 
 #stranger {
@@ -383,15 +383,21 @@ h3 {
   background: var(--coral);
 }
 
+.intro {
+  font-size: clamp(18px,1.8vw,21px);
+  line-height: 1.45;
+  margin: 14px 0 34px;
+  max-width: 58ch;
+}
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 34px 70px;
 }
 
-.three {
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 34px 50px;
+.pair code {
+  font: .9em/1.4 ui-monospace,Menlo,Consolas,monospace;
 }
 
 h2+.pair {
@@ -400,7 +406,7 @@ h2+.pair {
 
 .pair p {
   margin: 12px 0 16px;
-  max-width: 44ch;
+  max-width: 48ch;
 }
 
 .links {
@@ -439,12 +445,7 @@ h2+.pair {
 .say p {
   font-size: 19px;
   margin-top: 6px;
-}
-
-@media(min-width:861px) {
-  .say p {
-    white-space: nowrap;
-  }
+  max-width: 64ch;
 }
 
 .end {
@@ -468,7 +469,7 @@ footer {
   .signs {
     grid-template-columns: 1fr 1fr;
   }
-  .lead,.why,.three {
+  .lead,.why {
     grid-template-columns: minmax(0,1fr);
   }
 }
