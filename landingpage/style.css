@@ -97,7 +97,7 @@ h1 {
 canvas {
   display: block;
   width: 100%;
-  height: clamp(270px,36vw,500px);
+  height: clamp(270px,44vw,640px);
   touch-action: pan-y;
   cursor: grab;
 }

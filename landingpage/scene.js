@@ -1,23 +1,26 @@
 // The beach: a grid of sand grains painted onto a canvas. sand.html explains the idea.
-import { paintSlop, SLOP_RATIO } from './slop.js';
 
 const AIR = 0, LOOSE = 1, PACKED = 2, WALL = 3;
 const BEACH = [239, 215, 166];
+const FRAME = [['#7d4f12', 3], ['#f6d777', 2], ['#a8741f', 1]]; // color, outer edge in cells
 
 const canvas = document.getElementById('scene');
 const repair = document.getElementById('repair');
 const g = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = Math.random;
+const photo = new Image();
 
 let W, H, size;                  // grid width and height in cells, cell size in pixels
 let width, height, ratio;        // canvas size in CSS pixels, device pixel ratio
 let cell, isSlop, color;         // per cell: kind, belongs to the picture, RGB
-let start, version = 0;          // the untouched beach, and which picture stands on it
+let start, mirrored = false;     // the untouched beach, and which way round the picture is
 let walls, wallTop, shake;
 let buffer, bufferCtx, image;    // one pixel per cell, scaled up when painted
+let slop;                        // the framed picture: position in cells, sharp canvas, mask
 let grains = [], shots = [];     // everything in flight
 let repairRow = -1, needsSupport = false, running = false;
+let ready = false;               // the picture has loaded, or failed to
 
 const groundAt = x => Math.round(H * .83 + Math.sin(x / W * 7) * H * .018);
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -39,9 +42,7 @@ function build() {
   wallTop = Math.round(H * .12);
   shake = [0, 0];
 
-  buffer = document.createElement('canvas');
-  buffer.width = W;
-  buffer.height = H;
+  buffer = newCanvas(W, H);
   bufferCtx = buffer.getContext('2d');
   start = layOut();
   restore(0, H);
@@ -53,29 +54,63 @@ function build() {
   draw();
 }
 
-// The beach as it should be: ground, two walls and a fresh picture between them.
-function layOut() {
-  const next = { cell: new Uint8Array(W * H), isSlop: new Uint8Array(W * H), color: new Uint8ClampedArray(W * H * 3) };
-  const top = Math.round(H * .2), bottom = Math.round(H * .84);
-  const slopHeight = Math.min(bottom - top, Math.floor((walls[1] - walls[0] - 12) / SLOP_RATIO));
-  const slopWidth = Math.round(slopHeight * SLOP_RATIO);
-  const left = Math.round((W - slopWidth) / 2);
-  const picture = paintSlop(slopWidth, slopHeight, version);
+function newCanvas(w, h) {
+  const element = document.createElement('canvas');
+  element.width = w;
+  element.height = h;
+  return element;
+}
 
+// Frames the photo at full resolution, and shrinks a copy to one pixel per grain.
+function framePicture() {
+  slop = null;
+  if (!photo.naturalWidth) return;
+  const proportion = photo.naturalWidth / photo.naturalHeight;
+  const top = Math.round(H * .17), floor = Math.round(H * .85);
+  const h = Math.min(floor - top, Math.floor((walls[1] - walls[0] - 12) / proportion));
+  const w = Math.round(h * proportion);
+
+  const sharp = newCanvas(Math.round(w * size * ratio), Math.round(h * size * ratio));
+  const ctx = sharp.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  if (mirrored) ctx.setTransform(-1, 0, 0, 1, sharp.width, 0);
+  ctx.drawImage(photo, 0, 0, sharp.width, sharp.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [gold, edge] of FRAME) {
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = edge * size * ratio * 2;
+    ctx.strokeRect(0, 0, sharp.width, sharp.height);
+  }
+
+  const small = newCanvas(w, h).getContext('2d');
+  small.imageSmoothingQuality = 'high';
+  small.drawImage(sharp, 0, 0, w, h);
+  const mask = newCanvas(w, h);
+  slop = {
+    left: Math.round((W - w) / 2), top: floor - h, w, h, sharp, mask,
+    pixels: small.getImageData(0, 0, w, h).data,
+    maskImage: mask.getContext('2d').createImageData(w, h),
+    layer: newCanvas(sharp.width, sharp.height),
+  };
+}
+
+const beachColor = () => { const light = random() * 22 - 11; return BEACH.map(v => v + light); };
+
+// The beach as it should be: ground, two walls and the picture between them.
+function layOut() {
+  framePicture();
+  const next = { cell: new Uint8Array(W * H), isSlop: new Uint8Array(W * H), color: new Uint8ClampedArray(W * H * 3) };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, ground = groundAt(x);
-    const px = x - left;
-    let py = y - (bottom - slopHeight);
-    if (py >= slopHeight && y < ground) py = slopHeight - 1; // the frame reaches down into dips
-    if (px >= 0 && px < slopWidth && py >= 0 && py < slopHeight && y < ground + 3) {
+    const i = y * W + x;
+    const px = slop ? x - slop.left : -1, py = slop ? y - slop.top : -1;
+    if (slop && px >= 0 && px < slop.w && py >= 0 && py < slop.h) {
       next.cell[i] = PACKED;
       next.isSlop[i] = 1;
-      const from = (py * slopWidth + px) * 3;
-      next.color.set(picture.subarray(from, from + 3), i * 3);
-    } else if (y >= ground) {
+      const from = (py * slop.w + px) * 4;
+      next.color.set(slop.pixels.subarray(from, from + 3), i * 3);
+    } else if (y >= groundAt(x)) {
       next.cell[i] = PACKED;
-      const light = random() * 22 - 11;
-      next.color.set(BEACH.map(v => v + light), i * 3);
+      next.color.set(beachColor(), i * 3);
     } else if (y >= wallTop && walls.some(wall => Math.abs(x - wall) < 2)) {
       next.cell[i] = WALL;
     }
@@ -98,7 +133,12 @@ function loosen(cx, cy, radius, vx, vy) {
       if ((x - cx) ** 2 + (y - cy) ** 2 > radius * radius) continue;
       if (cell[i] !== LOOSE && cell[i] !== PACKED) continue;
       grains.push({ x, y, vx: vx * (.3 + random()) + random() - .5, vy: vy * (.3 + random()) - random(), slop: isSlop[i], color: color.slice(i * 3, i * 3 + 3), bounces: 0 });
-      cell[i] = AIR;
+      if (isSlop[i] && cell[i] === PACKED && y >= groundAt(x)) {
+        isSlop[i] = 0; // the beach behind the picture
+        color.set(beachColor(), i * 3);
+      } else {
+        cell[i] = AIR;
+      }
       repair.hidden = false;
     }
   }
@@ -299,6 +339,7 @@ function draw() {
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
   drawSky();
   drawWalls();
+  drawPicture();
   drawSand();
   shots.forEach(drawShot);
 }
@@ -346,6 +387,24 @@ function drawWalls() {
   });
 }
 
+// The sharp picture, cut out where its grains are still in place.
+function drawPicture() {
+  if (!slop) return;
+  const { left, top, w, h, sharp, mask, maskImage, layer } = slop;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y + top) * W + x + left;
+    maskImage.data[(y * w + x) * 4 + 3] = cell[i] === PACKED && isSlop[i] ? 255 : 0;
+  }
+  mask.getContext('2d').putImageData(maskImage, 0, 0);
+  const ctx = layer.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(mask, 0, 0, layer.width, layer.height);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.drawImage(sharp, 0, 0);
+  g.drawImage(layer, left * size, top * size, w * size, h * size);
+}
+
 function drawSand() {
   const data = image.data;
   const paint = (i, from, k, light) => {
@@ -353,7 +412,7 @@ function drawSand() {
     data[i * 4 + 3] = 255;
   };
   for (let i = 0; i < cell.length; i++) {
-    if (cell[i] !== LOOSE && cell[i] !== PACKED) { data[i * 4 + 3] = 0; continue; }
+    if (cell[i] !== LOOSE && (cell[i] !== PACKED || isSlop[i])) { data[i * 4 + 3] = 0; continue; }
     // Loose heaps catch the light on top.
     paint(i, color, i * 3, i >= W && cell[i - W] === AIR ? 14 : 0);
   }
@@ -421,6 +480,7 @@ function drawShot(shot) {
 
 // wall: 0 left, 1 right. Shots from inside start in the middle, others beyond the edge.
 export function launch(shape, wall, fromInside = false) {
+  if (!ready) return;
   const outward = fromInside ? 1 : -1, side = wall ? 1 : -1;
   const stop = walls[wall] - outward * side * 6;
   const x = fromInside ? W / 2 : wall ? W + 12 : -12;
@@ -435,7 +495,9 @@ export function launch(shape, wall, fromInside = false) {
 repair.addEventListener('click', () => {
   repair.hidden = true;
   grains = [];
-  version++;
+  // Clear the old picture, then let the new one grow from the bottom.
+  for (let i = 0; i < cell.length; i++) if (isSlop[i]) cell[i] = AIR;
+  mirrored = !mirrored;
   start = layOut();
   repairRow = H - 1;
   wake();
@@ -453,7 +515,7 @@ function dig(event) {
 // A touch may turn out to be a scroll, so it only digs once it moves sideways or ends as a tap.
 let digging = false;
 canvas.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (!ready || !event.isPrimary || event.button !== 0) return;
   lastDig = null;
   digging = true;
   canvas.setPointerCapture(event.pointerId);
@@ -471,4 +533,6 @@ canvas.addEventListener('pointercancel', event => {
 });
 
 build();
+for (const type of ['load', 'error']) photo.addEventListener(type, () => { ready = true; build(); });
+photo.src = 'slop.webp';
 addEventListener('resize', () => { if (canvas.clientWidth !== width) build(); });

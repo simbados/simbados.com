@@ -18,14 +18,15 @@
     <h1>How the sand works</h1>
     <p>There is no physics engine, only a grid and a few simple rules. Drag across the picture to see them at work.</p>
   </div>
-  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="A garish AI-style picture made of sand: a chrome robot with too many fingers beside a neon castle, with a misspelled SANDBOX banner"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
+  <div class="scene"><p class="plank">Destroy the slop</p><canvas id="scene" role="img" aria-label="An AI-generated picture made of sand: a kitten king in golden armour beside an impossible sandcastle, under a double rainbow"></canvas><button class="plain" id="repair" hidden>Regenerate the slop</button></div>
 </header>
 <main class="band"><div class="in"><div class="prose">
   <p>A canvas is a blank picture that JavaScript paints. It has no idea what sand is, so the script keeps its own model of the beach and repaints it for every frame.</p>
   <h2>The beach is a grid</h2>
   <p>Every cell is air, loose sand, packed sand or wall. On a wide screen a cell is three pixels wide, on a phone two.</p>
-  <h2>The slop is handmade</h2>
-  <p>No image generator was involved. A script works out the color of every grain with a few formulas: glossy balls and tubes for the robot, waves for the sky, far too much contrast on top. The banner is misspelled on purpose, and each new picture has its own colors, its own typo and its own number of fingers.</p>
+  <h2>The slop is real</h2>
+  <p>The picture comes from an AI image generator. The script shrinks a copy until one pixel is one grain, which gives every grain its color. You see the sharp picture wherever its grains are still in place, and colored sand once they fly.</p>
+  <p>"Regenerate the slop" only mirrors it. You get the same thing again, slightly different, as usual.</p>
   <h2>Loose sand follows one rule</h2>
   <ol>
     <li>If the cell below is empty, fall.</li>
@@ -38,7 +39,7 @@
   <h2>Undercut slop collapses</h2>
   <p>After each hit, the script starts at the ground and spreads through all connected packed sand. Whatever it can't reach has lost its support, so it falls.</p>
   <h2>Every grain keeps its color</h2>
-  <p>That is why the heaps end up neon. Sky, sea and walls are painted first, then the sand, then anything in flight.</p>
+  <p>That is why the heaps end up in sunset orange. Sky, sea and walls are painted first, then the sand, then anything in flight.</p>
   <h2>It rests when you do</h2>
   <p>Once everything has settled, the animation stops completely. If your device asks for reduced motion, you see only the result.</p>
   <p><a href="https://github.com/simbados/simbados.com/blob/main/landingpage/scene.js">Read the code on GitHub</a></p>
