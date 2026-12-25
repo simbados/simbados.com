@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simbados</title>
-  <meta name="description" content="Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is a sandbox too: try to break it.">
+  <meta name="description" content="Software engineer with a focus on security. Tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: try to break it.">
   <link rel="canonical" href="https://simbados.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Simbados">
-  <meta property="og:title" content="Simbados — Sandboxes &amp; Supply-Chain Security">
-  <meta property="og:description" content="Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is a sandbox too: try to break it.">
+  <meta property="og:title" content="Simbados — Tools for sandboxing and dependency checks">
+  <meta property="og:description" content="Software engineer with a focus on security. Tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: try to break it.">
   <meta property="og:url" content="https://simbados.com/">
-  <meta property="og:image" content="https://simbados.com/og-image.png">
+  <meta property="og:image" content="https://simbados.com/og-image.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Simbados — I build tools that keep untrusted code in its place. Sandboxes and supply-chain security for AI-driven development.">
+  <meta property="og:image:alt" content="Simbados — I like to know what my code is up to. Tools for sandboxing and dependency checks.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
   <link rel="stylesheet" href="/style.css?v=4">
@@ -28,8 +28,8 @@
 <header>
   <nav><a href="#top">Simbados</a><a href="#work">Work</a><a href="#background">Background</a><a href="#contact">Contact</a><a href="https://github.com/simbados">GitHub</a></nav>
   <div class="lead" id="top">
-    <h1>I build tools that keep untrusted code in its place.</h1>
-    <p>Software and security engineer building sandboxes and supply-chain tools for AI-driven development. This page is hardened the same way: launch real attacks below, or smash the sand by hand.</p>
+    <h1>I like to know what my code is up to.</h1>
+    <p>Software engineer with a focus on security. I write tools that make sandboxes easier to use and dependencies easier to check. This page has its own defenses: launch real attacks below, or smash the sand by hand.</p>
   </div>
 </header>
 <main id="main">
@@ -69,7 +69,7 @@
     <circle cx="244" cy="222" r="8" fill="#f6f8f3"/><circle cx="276" cy="222" r="8" fill="#f6f8f3"/><circle cx="246" cy="224" r="3.5" fill="#143238"/><circle cx="278" cy="224" r="3.5" fill="#143238"/>
   </svg></div>
   <div class="pair">
-  <div><h3>sandbox-templates</h3><p>Isolated Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>) for Claude Code, Codex and Antigravity. Enforces per-project domain egress allowlists, proxy-injected credentials so agents never see raw keys, host file locks and mandatory dependency checks via <code>deps.dev</code> before installing packages.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
+  <div><h3>sandbox-templates</h3><p>Templates for running Claude Code, Codex and Antigravity in Docker sandboxes (<code>sbx-up</code> / <code>sbx-work</code>). They set up per-project domain allowlists, proxy-injected credentials so agents never see raw keys, host file locks, and instructions to check packages with <code>deps.dev</code> before installing them.</p><div class="links"><a href="https://github.com/simbados/sandbox-templates">sandbox-templates on GitHub</a></div></div>
   <div><h3>sb</h3><p>Go CLI that wraps any command or install script in a default-deny macOS Seatbelt (<code>sandbox-exec</code>) profile. Composable JSON policies control filesystem paths, executables and network access — with an optional vigilant prompt before anything runs.</p><div class="links"><a href="https://github.com/simbados/sb">sb on GitHub</a></div></div>
   </div>
 </div></section>
@@ -84,8 +84,8 @@
 <section class="band bg" id="background"><div class="in">
   <h2>Background</h2>
   <div class="pair">
-  <div><h3>Now: AI-era engineering &amp; security</h3><p>I build with coding agents every day — and engineer the guardrails that make them safe to run. Reviewing generated code isn't enough when agents operate at machine speed; security has to live in the boundaries around them.</p></div>
-  <div><h3>Foundation: full-stack systems</h3><p>Years of building production Spring Boot services, Node.js backends and Vue frontends by hand. That systems background is how I spot subtle failure modes in agent-written code and design tight isolation layers.</p></div>
+  <div><h3>Now: AI-era engineering &amp; security</h3><p>I build with coding agents every day — and set up guardrails that limit what they can do. Reviewing generated code isn't enough when agents operate at machine speed; security has to live in the boundaries around them.</p></div>
+  <div><h3>Foundation: full-stack systems</h3><p>Years of building production Spring Boot services, Node.js backends and Vue frontends by hand. That systems background is how I spot subtle failure modes in agent-written code and decide how much access it should get.</p></div>
   </div>
   <p class="big">The stack used to define the job. Now the problem and its trust boundaries come first.</p>
 </div></section>
