@@ -13,4 +13,5 @@ No testing required
 
 # Pull requests
 Merge your own PR once tests and cross-review pass, don't wait for me.
-Leave PRs that change .sbx-kits, workflows or login to me.
+Leave PRs to me that change .sbx-kits, workflows, login, AGENTS.md, CLAUDE.md,
+git hooks, or scripts and tools that run on the Mac.
