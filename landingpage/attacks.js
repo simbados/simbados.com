@@ -2,7 +2,22 @@
 // The .invalid addresses can never belong to a real server.
 // Browsers may keep static assets for a day (see _headers). After changing a script, style or image,
 // raise ?v= everywhere it appears (or rename the image) so nobody mixes old and new files.
-import { launch } from './scene.js?v=4';
+
+// The sand and its picture are far bigger than the rest of the page. They load once everything else
+// has, or as soon as someone gets close to them.
+let scene = null;
+const loadScene = () => scene || (scene = import('./scene.js?v=5'));
+const launch = shape => loadScene().then(({ launch }) => launch(shape), () => {});
+
+const near = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) startScene();
+}, { rootMargin: '0px 0px 50%' });
+function startScene() {
+  near.disconnect();
+  loadScene().catch(() => {});
+}
+near.observe(document.getElementById('scene'));
+addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(startScene));
 
 const EVIL_SRC = 'https://stranger.invalid/evil.js';
 const INLINE_CODE = 'window.escaped = true';
