@@ -9,6 +9,8 @@
   --foam: #f6f8f3;
   --sign: "Avenir Next Condensed","Roboto Condensed","Arial Narrow",Impact,sans-serif;
   --text: "Avenir Next",Avenir,"Segoe UI",Roboto,sans-serif;
+  --pad-l: max(5vw,18px,env(safe-area-inset-left));
+  --pad-r: max(5vw,18px,env(safe-area-inset-right));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -24,16 +26,31 @@
 }
 
 body {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
   background: var(--sand);
   color: var(--ink);
   font: 17px/1.55 var(--text);
   overflow-x: clip;
 }
 
+main {
+  flex: 1 0 auto;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 a {
   color: inherit;
-  text-underline-offset: .2em;
+  text-underline-offset: .22em;
   text-decoration-thickness: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
 }
 
 :focus-visible {
@@ -62,6 +79,7 @@ h1,h2,h3 {
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -.025em;
+  text-wrap: balance;
 }
 
 h2 {
@@ -69,7 +87,7 @@ h2 {
 }
 
 .band {
-  padding: clamp(44px,7vw,92px) max(5vw,18px);
+  padding: clamp(44px,7vw,92px) var(--pad-r) clamp(44px,7vw,92px) var(--pad-l);
 }
 
 .in {
@@ -82,16 +100,16 @@ header {
 }
 
 .hero {
-  min-height: 100svh;
+  min-height: min(100svh,920px);
   display: grid;
   grid-template-rows: auto 1fr;
 }
 
 .hero-in {
   width: 100%;
-  max-width: calc(1200px + 2 * max(5vw,18px));
+  max-width: calc(1200px + var(--pad-l) + var(--pad-r));
   margin: auto;
-  padding: clamp(28px,5vw,56px) max(5vw,18px) clamp(56px,9vw,108px);
+  padding: clamp(28px,5vw,56px) var(--pad-r) clamp(56px,9vw,108px) var(--pad-l);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -100,10 +118,7 @@ header {
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font: 600 13px/1 ui-monospace,Menlo,Consolas,monospace;
+  font: 600 13px/1.4 ui-monospace,Menlo,Consolas,monospace;
   color: var(--sea);
   letter-spacing: .01em;
 }
@@ -155,6 +170,9 @@ header {
 }
 
 .ghost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 600;
   padding: 10px 0;
 }
@@ -165,12 +183,15 @@ nav {
   gap: 4px 26px;
   align-items: center;
   width: 100%;
-  padding: 10px max(5vw,18px);
-  max-width: calc(1200px + 2 * max(5vw,18px));
+  padding: 10px var(--pad-r) 10px var(--pad-l);
+  max-width: calc(1200px + var(--pad-l) + var(--pad-r));
   margin: auto;
 }
 
 nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 0;
   text-decoration: none;
   font-weight: 600;
@@ -186,8 +207,8 @@ nav a:first-child {
 }
 
 .lead {
-  padding: clamp(10px,2vw,24px) max(5vw,18px) 4px;
-  max-width: calc(1200px + 2 * max(5vw,18px));
+  padding: clamp(10px,2vw,24px) var(--pad-r) 4px var(--pad-l);
+  max-width: calc(1200px + var(--pad-l) + var(--pad-r));
   margin: auto;
   display: grid;
   grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
@@ -239,23 +260,22 @@ canvas:active {
   gap: 6px 16px;
 }
 
-.console-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.console-title h2 {
+.console-bar h2 {
   font-size: clamp(22px,2.4vw,30px);
 }
 
 .console-tag {
   font: 600 12px/1 ui-monospace,Menlo,Consolas,monospace;
+  font-variant-numeric: tabular-nums;
   color: var(--sand);
   background: #1d464d;
   border: 1px solid #356971;
   padding: 5px 10px;
   border-radius: 999px;
+}
+
+.nojs-note {
+  display: none;
 }
 
 .console-sub {
@@ -434,6 +454,12 @@ button {
   .hint, .hint svg, .hint .trail {
     animation: none;
   }
+  .btn, .signs button {
+    transition: none;
+  }
+  .btn:hover, .btn:active, .signs button:hover, .signs button:active {
+    transform: none;
+  }
 }
 
 #repair {
@@ -541,16 +567,19 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: start;
-  gap: 8px 24px;
-  margin-top: 10px;
+  align-items: center;
+  gap: 4px 24px;
+  margin-top: 6px;
   font-size: 14px;
 }
 
 .console-foot .how {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--sky);
   font-weight: 600;
-  padding: 4px 0;
+  padding: 8px 0;
 }
 
 .hardening {
@@ -567,7 +596,12 @@ button {
   font-weight: 600;
   color: var(--foam);
   width: fit-content;
-  padding: 4px 0;
+  line-height: 28px;
+  padding: 8px 0;
+}
+
+.hardening summary:hover {
+  color: var(--sand);
 }
 
 .hardening dl {
@@ -682,6 +716,9 @@ h2+.pair {
 }
 
 .links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 0;
 }
 
@@ -691,6 +728,8 @@ h2+.pair {
 
 .big {
   font: 800 clamp(27px,3.6vw,44px)/1.12 var(--sign);
+  letter-spacing: -.02em;
+  text-wrap: balance;
   max-width: 30ch;
   margin-top: 44px;
 }
@@ -726,8 +765,16 @@ h2+.pair {
 .foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 26px;
+  align-items: center;
+  gap: 4px 26px;
   font-size: 15px;
+}
+
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
 }
 
 @media(max-width:960px) {
@@ -748,14 +795,14 @@ h2+.pair {
 @media(max-width:560px) {
   nav {
     gap: 2px 10px;
-    padding: 10px max(5vw,18px);
+    padding: 6px var(--pad-r) 6px var(--pad-l);
     font-size: 13px;
   }
   nav a:first-child {
     font-size: 18px;
   }
   .hero-in {
-    padding: 20px max(5vw,18px) 64px;
+    padding: 20px var(--pad-r) 64px var(--pad-l);
     gap: 18px;
   }
   .hero-in h1 {
@@ -767,8 +814,14 @@ h2+.pair {
   .btn {
     padding: 14px 22px;
   }
+  .plank {
+    top: 6px;
+    padding: 3px 16px;
+    font-size: 19px;
+    box-shadow: 0 3px 0 #8d7a63;
+  }
   .lead {
-    padding: 6px max(5vw,18px) 4px;
+    padding: 6px var(--pad-r) 4px var(--pad-l);
     gap: 6px;
   }
   .lead h1 {
@@ -840,8 +893,72 @@ h2+.pair {
   }
 }
 
+@media (max-height: 520px) {
+  .hero {
+    min-height: 100svh;
+  }
+  .hero-in {
+    padding: 12px var(--pad-r) 22px var(--pad-l);
+    gap: 10px;
+  }
+  .hero-in h1 {
+    font-size: clamp(28px,7.5vh,46px);
+  }
+  .hero-in .sub {
+    font-size: 16px;
+    line-height: 1.38;
+  }
+  .cta {
+    margin-top: 2px;
+  }
+  .btn {
+    padding: 11px 20px;
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .btn, .signs button {
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+  .console, #log, .hardening dl, .console-tag {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  *, *::before, *::after {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+  body {
+    background: #fff !important;
+    font-size: 12pt;
+  }
+  .console, .hardening dl, .console-tag {
+    border-color: #999 !important;
+  }
+  .hero {
+    min-height: auto;
+  }
+  .hero-in {
+    padding: 0 0 18pt;
+  }
+  .band {
+    padding: 16pt 0;
+  }
+  .skip, nav, .cta, .scene, .signs, #log, .console-sub, .how, .off {
+    display: none !important;
+  }
+  a {
+    text-decoration: underline;
+  }
+}
+
 .off {
-  padding: 14px max(5vw,18px);
+  padding: 14px var(--pad-r) 14px var(--pad-l);
   background: var(--ink);
   color: var(--foam);
 }

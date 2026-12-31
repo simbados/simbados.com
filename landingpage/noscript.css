@@ -1,1 +1,2 @@
-.scene, .signs, #log { display: none; }
+.scene, .signs, #log, .console-sub { display: none; }
+.nojs-note { display: block; margin-top: 8px; font-size: 14px; color: var(--sky); }
