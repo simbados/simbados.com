@@ -15,20 +15,27 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = Math.random;
 const spread = amount => (random() - .5) * amount;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const pictureUrl = index => `${PICTURES[index]}${Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2)) <= 900 ? '-sm' : ''}.webp`;
+// The small files are 720 pixels wide. They are enough unless the picture is drawn clearly larger.
+const pictureUrl = index => `${PICTURES[index]}${pictureSize(16 / 9).w * size * ratio <= 750 ? '-sm' : ''}.webp`;
 
 let current = Math.floor(random() * PICTURES.length); // a different start on each visit
 let photo = new Image(), nextPhoto = null, waiting = false;
 let ready = false;               // the picture has loaded, or failed to
+const early = new Set();         // attacks launched before that
 
 let W, H, size, gravity;         // grid size in cells, cell size in pixels, cells per step²
 let width, height, ratio;        // canvas size in CSS pixels, device pixel ratio
 let front, color, grip;          // per cell in front: kind, RGB, how well a grain holds on a slope
 let rowActive, nextActive;       // per row: whether settle() needs to scan it
-let top;                         // per column: the highest grain
+let top, ground;                 // per column: the highest grain, and where the beach starts
+let stale;                       // per column: whether its sand has to be painted again
 let walls, wallTop, shake;
 let buffer, bufferCtx, image;    // one pixel per cell, scaled up when painted
+let pixels, resting;             // the image as whole pixels, and the same without flying grains
+let covered, coveredCount;       // which pixels flying grains were painted on
 let skyBuffer;                   // cached static sky, sea and wet sand backdrop
+let backdrop, back;              // sky, walls and picture, repainted only where something changed
+let paintedShake, paintedRow;    // what the backdrop currently shows
 let slop = null, oldSlop = null; // the picture, and the one it replaces
 let growRow = -1;                // while regenerating: the next row to restore
 let slabs = [], rim = [], shots = [], shocks = [], dust = [], risers = [];
@@ -75,15 +82,24 @@ function build() {
   walls = [edge, W - edge];
   wallTop = Math.round(H * .12);
   shake = [0, 0];
+  ground = Int16Array.from({ length: W }, (_, x) => groundAt(x));
+  stale = new Uint8Array(W).fill(1);
+  top.fill(H);
   for (let y = 0; y < H; y++) layBeachRow(y);
 
   buffer = newCanvas(W, H);
   bufferCtx = buffer.getContext('2d');
   image = bufferCtx.createImageData(W, H);
+  pixels = new Uint32Array(image.data.buffer);
+  resting = new Uint32Array(W * H);
+  covered = new Int32Array(W * H);
+  coveredCount = 0;
   skyBuffer = newCanvas(canvas.width, canvas.height);
   const skyCtx = skyBuffer.getContext('2d');
   skyCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
   renderSky(skyCtx);
+  backdrop = newCanvas(canvas.width, canvas.height);
+  back = backdrop.getContext('2d', { alpha: false });
   puff = newCanvas(64, 64);
   const soft = puff.getContext('2d'), fade = soft.createRadialGradient(32, 32, 0, 32, 32, 32);
   fade.addColorStop(0, 'rgba(236, 214, 172, .5)');
@@ -92,13 +108,13 @@ function build() {
   soft.fillRect(0, 0, 64, 64);
 
   slop = framePicture();
-  if (slop) { slop.intact.fill(1); slop.dirty = true; }
   oldSlop = null;
   growRow = -1;
   supportDelay = -1;
   slabs = []; rim = []; shots = []; shocks = []; dust = []; risers = [];
   fly.count = 0;
   repair.hidden = !waiting;
+  paintBackdrop(0, 0, width, height);
   draw();
 }
 
@@ -109,33 +125,45 @@ function wakeRows(y) {
 function mountPicture() {
   ready = true;
   slop = framePicture();
-  if (slop) { slop.intact.fill(1); slop.dirty = true; }
+  paintBackdrop(0, 0, width, height);
   draw();
+  early.forEach(launch);
+  early.clear();
 }
 
 // One untouched row: beach below the ground line, and the walls.
 function layBeachRow(y) {
+  const [left, right] = walls;
   for (let x = 0; x < W; x++) {
-    const i = y * W + x, isWall = y >= wallTop && walls.some(wall => Math.abs(x - wall) < 2);
-    if (y >= groundAt(x)) {
-      const light = random() * 22 - 11, keep = front[i] === SAND || front[i] === WALL;
-      for (let c = 0; c < 3 && !keep; c++) color[i * 3 + c] = BEACH[c] + light;
+    const i = y * W + x, was = front[i];
+    const isWall = y >= wallTop && (Math.abs(x - left) < 2 || Math.abs(x - right) < 2);
+    if (y >= ground[x]) {
+      const light = random() * 22 - 11;
+      if (was !== SAND && was !== WALL) {
+        for (let c = 0; c < 3; c++) color[i * 3 + c] = BEACH[c] + light;
+        stale[x] = 1;
+      }
       front[i] = isWall ? WALL : SAND;
     } else if (isWall) {
       front[i] = WALL;
-    } else if (front[i] === SAND) {
+    } else if (was === SAND) {
       front[i] = EMPTY; // thrown up from the beach
+      stale[x] = 1;
     }
   }
+}
+
+// How many grains wide and high the picture gets, and the row it stands on.
+function pictureSize(proportion) {
+  const ceiling = Math.round(H * .17), floor = Math.round(H * .86);
+  const h = Math.min(floor - ceiling, Math.floor((walls[1] - walls[0] - 24 / size) / proportion));
+  return { w: Math.round(h * proportion), h, floor };
 }
 
 // Frames the photo at full resolution, and shrinks a copy to one pixel per grain.
 function framePicture() {
   if (!photo.naturalWidth) return null;
-  const proportion = photo.naturalWidth / photo.naturalHeight;
-  const ceiling = Math.round(H * .17), floor = Math.round(H * .86);
-  const h = Math.min(floor - ceiling, Math.floor((walls[1] - walls[0] - 24 / size) / proportion));
-  const w = Math.round(h * proportion);
+  const { w, h, floor } = pictureSize(photo.naturalWidth / photo.naturalHeight);
 
   const sharp = newCanvas(Math.round(w * size * ratio), Math.round(h * size * ratio));
   const ctx = sharp.getContext('2d');
@@ -153,15 +181,24 @@ function framePicture() {
   const mask = newCanvas(w, h);
   return {
     left: Math.round((W - w) / 2), top: floor - h, w, h, sharp, mask,
-    intact: new Uint8Array(w * h),
+    intact: new Uint8Array(w * h).fill(1),
     seen: new Uint8Array(w * h),
     queue: new Int32Array(w * h),
-    dirty: true, lastFrom: -1, lastTo: -1,
+    changed: [0, 0, w, h], // the part whose cut-out has to be redone: from x, y to x, y
     pixels: small.getImageData(0, 0, w, h).data,
     maskImage: mask.getContext('2d').createImageData(w, h),
     layer: newCanvas(sharp.width, sharp.height),
     edge: newCanvas(sharp.width, sharp.height),
   };
+}
+
+function markChanged(x0, y0, x1, y1) {
+  const c = slop.changed;
+  if (!c) { slop.changed = [x0, y0, x1, y1]; return; }
+  if (x0 < c[0]) c[0] = x0;
+  if (y0 < c[1]) c[1] = y0;
+  if (x1 > c[2]) c[2] = x1;
+  if (y1 > c[3]) c[3] = y1;
 }
 
 // ---------- Breaking things ----------
@@ -187,7 +224,7 @@ function release(px, py, vx, vy) {
   const i = py * slop.w + px;
   if (!slop.intact[i]) return;
   slop.intact[i] = 0;
-  slop.dirty = true;
+  markChanged(px, py, px + 1, py + 1);
   launchGrain(px + slop.left, py + slop.top, vx, vy, slop.pixels, i * 4, SLOP);
 }
 
@@ -259,7 +296,7 @@ function makeSlab(cells, delay = 0) {
     slop.intact[i] = 0;
     maskImage.data[((Math.floor(i / slop.w) - y0) * w + i % slop.w - x0) * 4 + 3] = 255;
   }
-  slop.dirty = true;
+  markChanged(x0, y0, x1 + 1, y1 + 1);
   const mask = newCanvas(w, h), scale = size * ratio;
   mask.getContext('2d').putImageData(maskImage, 0, 0);
   const cut = (paint) => {
@@ -271,7 +308,8 @@ function makeSlab(cells, delay = 0) {
     return piece;
   };
   slabs.push({
-    cells: cells.map(i => [i % slop.w - cx, Math.floor(i / slop.w) - cy, i]),
+    count: cells.length, cells: Int32Array.from(cells),
+    dx: Float64Array.from(cells, i => i % slop.w - cx), dy: Float64Array.from(cells, i => Math.floor(i / slop.w) - cy),
     pixels: slop.pixels, w, h, offsetX: x0 - cx, offsetY: y0 - cy,
     face: cut(ctx => ctx.drawImage(slop.sharp, -x0 * scale, -y0 * scale)),
     side: cut((ctx, piece) => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, piece.width, piece.height); }),
@@ -352,6 +390,7 @@ function splash(cx, cy, radius, pushX, pushY, share = 1) {
       if (Math.hypot(x - cx, y - cy) > reach(Math.atan2(y - cy, x - cx))) continue;
       launchGrain(x, y, pushX * (.3 + random()) + spread(1.4), pushY * (.3 + random()) - random() * 1.2, color, i * 3, front[i]);
       front[i] = EMPTY;
+      stale[x] = 1;
       hit = rowHit = true;
     }
     if (rowHit) wakeRows(y);
@@ -375,9 +414,11 @@ function settle() {
     if (y < H - 2) nextActive[y + 1] = 1;
   };
   const move = (i, to, y) => {
+    const a = i * 3, b = to * 3;
     front[to] = front[i];
     front[i] = EMPTY;
-    color.copyWithin(to * 3, i * 3, i * 3 + 3);
+    color[b] = color[a]; color[b + 1] = color[a + 1]; color[b + 2] = color[a + 2];
+    stale[i - y * W] = stale[to - (y + 1) * W] = 1;
     wakeNext(y);
     moved = true;
   };
@@ -392,6 +433,7 @@ function settle() {
         if (y < H - 2 && front[below + W] === EMPTY) {
           launchGrain(x, y, 0, .8, color, i * 3, kind);
           front[i] = EMPTY;
+          stale[x] = 1;
           wakeNext(y);
           moved = true;
         } else {
@@ -415,25 +457,27 @@ function settle() {
 }
 
 function moveGrains() {
-  const { x, y, vx, vy, rgb, kind } = fly;
+  const { x, y, vx, vy, rgb, kind } = fly, [left, right] = walls, fastest = 26 / size;
   for (let n = 0; n < fly.count; n++) {
-    vy[n] = Math.min(vy[n] + gravity, 26 / size);
+    vy[n] = Math.min(vy[n] + gravity, fastest);
     vx[n] *= .992;
     // Nothing crosses a wall, not even over the top.
-    if (walls.some(wall => (x[n] < wall) !== (x[n] + vx[n] < wall))) vx[n] *= -.4;
-    const steps = Math.ceil(Math.max(Math.abs(vx[n]), Math.abs(vy[n]), 1));
+    const here = x[n], there = here + vx[n];
+    if ((here < left) !== (there < left) || (here < right) !== (there < right)) vx[n] *= -.4;
+    const steps = Math.ceil(Math.max(Math.abs(vx[n]), Math.abs(vy[n]), 1)), stepX = vx[n] / steps, stepY = vy[n] / steps;
     let gone = false;
-    for (let k = 0; k < steps && !gone; k++) {
-      const nx = x[n] + vx[n] / steps, ny = y[n] + vy[n] / steps;
-      const cx = Math.round(nx), cy = Math.round(ny);
+    for (let k = 0; k < steps; k++) {
+      const nx = x[n] + stepX, ny = y[n] + stepY;
+      const cx = Math.round(nx), cy = Math.round(ny), hit = cy * W + cx;
       if (cx < 0 || cx >= W) { gone = true; break; }
-      if (cy < 0 || (cy < H && front[cy * W + cx] === EMPTY)) { x[n] = nx; y[n] = ny; continue; }
+      if (cy < 0 || (cy < H && front[hit] === EMPTY)) { x[n] = nx; y[n] = ny; continue; }
       const speed = Math.hypot(vx[n], vy[n]);
       if (speed > 2.5 && random() < .2) {
         // Bounce, and sometimes kick up a grain that was already lying there.
-        if (cy < H - 2 && random() < .25 && (front[cy * W + cx] === SAND || front[cy * W + cx] === SLOP)) {
-          const hit = cy * W + cx, hitKind = front[hit];
+        if (cy < H - 2 && random() < .25 && (front[hit] === SAND || front[hit] === SLOP)) {
+          const hitKind = front[hit];
           front[hit] = EMPTY;
+          stale[cx] = 1;
           wakeRows(cy);
           launchGrain(cx, cy - 1, spread(speed * .12), -speed * .22 * random(), color, hit * 3, hitKind);
         }
@@ -448,7 +492,7 @@ function moveGrains() {
     if (!gone) continue;
     const last = --fly.count;
     x[n] = x[last]; y[n] = y[last]; vx[n] = vx[last]; vy[n] = vy[last]; kind[n] = kind[last];
-    rgb.copyWithin(n * 3, last * 3, last * 3 + 3);
+    for (let c = 0; c < 3; c++) rgb[n * 3 + c] = rgb[last * 3 + c];
     n--;
   }
 }
@@ -463,6 +507,7 @@ function land(n) {
   if (front[i] !== EMPTY) return;
   front[i] = fly.kind[n];
   for (let c = 0; c < 3; c++) color[i * 3 + c] = fly.rgb[n * 3 + c];
+  stale[x] = 1;
   wakeRows(y);
 }
 
@@ -490,21 +535,26 @@ function moveSlabs() {
 // Returns true once nothing is left of it.
 function grind(slab) {
   const cos = Math.cos(slab.angle), sin = Math.sin(slab.angle), scale = size * ratio;
-  const before = slab.cells.length, speed = slab.vy, faces = [slab.face, slab.side].map(piece => piece.getContext('2d'));
-  const between = x => clamp(x, walls[0] + 2, walls[1] - 2);
+  const { cells, dx, dy } = slab, before = slab.count, speed = slab.vy;
+  const low = walls[0] + 2, high = walls[1] - 2, between = x => clamp(x, low, high);
   const loosen = (x, y, i, vy) => launchGrain(between(x), y, spread(.24), vy, slab.pixels, i * 4, SLOP);
-  slab.cells = slab.cells.filter(([dx, dy, i]) => {
-    const x = between(slab.x + dx * cos - dy * sin), y = slab.y + dx * sin + dy * cos;
+  let kept = 0, faces = null;
+  for (let n = 0; n < before; n++) {
+    const x = between(slab.x + dx[n] * cos - dy[n] * sin), y = slab.y + dx[n] * sin + dy[n] * cos;
     const cx = Math.round(x), cy = Math.round(y);
-    if (cy < 0 || (cy < H && front[cy * W + cx] === EMPTY)) return true;
+    if (cy < 0 || (cy < H && front[cy * W + cx] === EMPTY)) {
+      if (kept < n) { cells[kept] = cells[n]; dx[kept] = dx[n]; dy[kept] = dy[n]; }
+      kept++;
+      continue;
+    }
     let free = Math.min(cy, H - 1);
     while (free > 0 && front[free * W + cx] !== EMPTY) free--;
-    loosen(x, free, i, -random() * random() * speed * .3);
-    for (const ctx of faces) ctx.clearRect((dx - slab.offsetX) * scale, (dy - slab.offsetY) * scale, scale, scale);
-    return false;
-  });
-  const lost = before - slab.cells.length;
-  if (!lost) return false;
+    loosen(x, free, cells[n], -random() * random() * speed * .3);
+    if (!faces) faces = [slab.face.getContext('2d'), slab.side.getContext('2d')];
+    for (const ctx of faces) ctx.clearRect((dx[n] - slab.offsetX) * scale, (dy[n] - slab.offsetY) * scale, scale, scale);
+  }
+  slab.count = kept;
+  if (kept === before) return false;
   if (!slab.landed) {
     slab.landed = true;
     slab.size = before;
@@ -513,8 +563,8 @@ function grind(slab) {
   slab.vy = Math.max(slab.vy * .9, 1.6 / size);
   slab.vx *= .8;
   slab.spin *= .8;
-  if (slab.cells.length > slab.size * .12) return false;
-  for (const [dx, dy, i] of slab.cells) loosen(slab.x + dx * cos - dy * sin, slab.y + dx * sin + dy * cos, i, slab.vy);
+  if (kept > slab.size * .12) return false;
+  for (let n = 0; n < kept; n++) loosen(slab.x + dx[n] * cos - dy[n] * sin, slab.y + dx[n] * sin + dy[n] * cos, cells[n], slab.vy);
   return true;
 }
 
@@ -649,7 +699,7 @@ function grow() {
     const py = slop ? growRow - slop.top : -1;
     if (slop && py >= 0 && py < slop.h) {
       slop.intact.fill(1, py * slop.w, (py + 1) * slop.w);
-      slop.dirty = true;
+      markChanged(0, py, slop.w, py + 1);
       if (py > 0 && !reducedMotion) for (let n = 0; n < slop.w / 14; n++) {
         const px = Math.floor(random() * slop.w), x = px + slop.left;
         const goal = Math.max(0, py - 24 - Math.floor(random() * 10));
@@ -661,6 +711,7 @@ function grow() {
   for (let i = 0; i < front.length; i++) {
     if (front[i] === SLOP && (growRow < 0 || random() < .06)) {
       front[i] = EMPTY;
+      stale[i % W] = 1;
       wakeRows((i / W) | 0);
     }
   }
@@ -738,11 +789,10 @@ function wake() {
 // ---------- Painting ----------
 
 function draw() {
+  refreshBackdrop();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(backdrop, 0, 0);
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  g.drawImage(skyBuffer, 0, 0, width, height);
-  drawWalls();
-  if (oldSlop) drawPicture(oldSlop, 0, growRow - slop.top + 1);
-  if (slop) drawPicture(slop, 0, slop.h);
   if (!reducedMotion) slabs.forEach(drawSlab);
   drawSand();
   if (reducedMotion) return;
@@ -754,13 +804,51 @@ function draw() {
   shots.forEach(drawShot);
 }
 
+// Repaints what lies behind the sand, but only where it changed since the last frame.
+function refreshBackdrop() {
+  const shaken = walls.filter((_, i) => shake[i] !== paintedShake[i]);
+  if (slop) refreshPicture();
+  for (const wall of shaken) paintBackdrop(wall * size - 20, wallTop * size - 10, wall * size + 20, height);
+}
+
+function refreshPicture() {
+  const pictureX = slop.left * size, pictureY = slop.top * size;
+  if (slop.changed) {
+    const [x0, y0, x1, y1] = slop.changed;
+    cutOut(slop);
+    paintBackdrop(pictureX + x0 * size - 1, pictureY + y0 * size - 1, pictureX + x1 * size + 4, pictureY + y1 * size + 4);
+  }
+  const old = oldSlop ? growRow : -1;
+  if (old !== paintedRow) {
+    paintBackdrop(pictureX - 1, Math.min(old, paintedRow) * size - 1, pictureX + slop.w * size + 4, (Math.max(old, paintedRow) + 1) * size + 4);
+    paintedRow = old;
+  }
+}
+
+function paintBackdrop(x0, y0, x1, y1) {
+  if (x0 === 0 && y0 === 0 && x1 === width && y1 === height) paintedRow = -1;
+  paintedShake = [...shake];
+  x0 = Math.floor(x0 * ratio); y0 = Math.floor(y0 * ratio);
+  x1 = Math.ceil(x1 * ratio); y1 = Math.ceil(y1 * ratio);
+  back.save();
+  back.beginPath();
+  back.rect(x0, y0, x1 - x0, y1 - y0);
+  back.clip();
+  back.drawImage(skyBuffer, 0, 0);
+  back.scale(ratio, ratio);
+  drawWalls(back);
+  if (oldSlop) drawPicture(back, oldSlop, growRow - oldSlop.top + 1);
+  if (slop) drawPicture(back, slop, slop.h);
+  back.restore();
+}
+
 function renderSky(ctx) {
   const horizon = height * .52, sunX = width * .76;
   let fill = ctx.createLinearGradient(0, 0, 0, horizon);
   fill.addColorStop(0, '#cfe6df');
   fill.addColorStop(1, '#f7ecd0');
   ctx.fillStyle = fill;
-  ctx.fillRect(0, 0, width, horizon);
+  ctx.fillRect(0, 0, width, Math.ceil(horizon)); // no see-through row where sky and sea meet
   ctx.fillStyle = '#f3bd57';
   ctx.beginPath();
   ctx.arc(sunX, horizon - height * .1, height * .2, 0, Math.PI * 2);
@@ -789,49 +877,55 @@ function renderSky(ctx) {
   ctx.fill();
 }
 
-function drawWalls() {
+function drawWalls(ctx) {
   walls.forEach((wall, i) => {
     const thick = 15, top = wallTop * size, bottom = groundAt(wall) * size + 8;
     const left = wall * size - thick / 2 + Math.sin(shake[i] * 22) * shake[i] * 7;
-    g.fillStyle = '#8d7a63';
-    g.fillRect(left, top, thick, bottom - top);
-    g.fillStyle = '#c4b195';
-    g.fillRect(left, top, thick * .55, bottom - top);
-    g.fillStyle = '#6b5a47';
-    for (let y = top + height * .1; y < bottom - 10; y += height * .16) g.fillRect(left, y, thick, 2);
-    g.fillStyle = '#e98069';
-    g.fillRect(left - 3, top - 7, thick + 6, 9);
+    ctx.fillStyle = '#8d7a63';
+    ctx.fillRect(left, top, thick, bottom - top);
+    ctx.fillStyle = '#c4b195';
+    ctx.fillRect(left, top, thick * .55, bottom - top);
+    ctx.fillStyle = '#6b5a47';
+    for (let y = top + height * .1; y < bottom - 10; y += height * .16) ctx.fillRect(left, y, thick, 2);
+    ctx.fillStyle = '#e98069';
+    ctx.fillRect(left - 3, top - 7, thick + 6, 9);
   });
 }
 
-// The sharp picture, cut out where its grains are still in place, with a dark edge for thickness.
-function drawPicture(pic, fromRow, toRow) {
-  if (toRow <= fromRow) return;
-  const { left, top: pictureTop, w, sharp, mask, maskImage, layer, edge, intact } = pic;
-  if (pic.dirty || pic.lastFrom !== fromRow || pic.lastTo !== toRow) {
-    const data = maskImage.data;
-    for (let i = 0; i < intact.length; i++) {
-      const row = (i / w) | 0;
-      data[i * 4 + 3] = intact[i] && row >= fromRow && row < toRow ? 255 : 0;
-    }
-    mask.getContext('2d').putImageData(maskImage, 0, 0);
-    const cut = (target, paint) => {
-      const ctx = target.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalCompositeOperation = 'copy';
-      ctx.drawImage(mask, 0, 0, target.width, target.height);
-      ctx.globalCompositeOperation = 'source-in';
-      paint(ctx);
-    };
-    cut(edge, ctx => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, edge.width, edge.height); });
-    cut(layer, ctx => ctx.drawImage(sharp, 0, 0));
-    pic.dirty = false;
-    pic.lastFrom = fromRow;
-    pic.lastTo = toRow;
+// Cuts the sharp picture out where its grains are still in place, and a dark copy for its thickness.
+function cutOut(pic) {
+  const { w, h, sharp, mask, maskImage, layer, edge, intact } = pic, scale = size * ratio;
+  // Only the changed part, unless grains don't line up with the pixels of the screen.
+  const [x0, y0, x1, y1] = Number.isInteger(scale) ? pic.changed : [0, 0, w, h];
+  pic.changed = null;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) maskImage.data[(y * w + x) * 4 + 3] = intact[y * w + x] ? 255 : 0;
   }
-  const x = left * size, y = pictureTop * size, dw = layer.width / ratio, dh = layer.height / ratio;
-  g.drawImage(edge, x + 3, y + 3, dw, dh);
-  g.drawImage(layer, x, y, dw, dh);
+  mask.getContext('2d').putImageData(maskImage, 0, 0, x0, y0, x1 - x0, y1 - y0);
+  const cut = (target, paint) => {
+    const ctx = target.getContext('2d');
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0 * scale, y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(mask, 0, 0, target.width, target.height);
+    ctx.globalCompositeOperation = 'source-in';
+    paint(ctx);
+    ctx.restore();
+  };
+  cut(edge, ctx => { ctx.fillStyle = '#6e4a22'; ctx.fillRect(0, 0, edge.width, edge.height); });
+  cut(layer, ctx => ctx.drawImage(sharp, 0, 0));
+}
+
+// Paints the first rows of a picture.
+function drawPicture(ctx, pic, rows) {
+  if (rows <= 0) return;
+  const { left, top: pictureTop, h, layer, edge } = pic, part = Math.min(1, rows / h);
+  const x = left * size, y = pictureTop * size, sw = layer.width, sh = layer.height * part;
+  ctx.drawImage(edge, 0, 0, sw, sh, x + 3, y + 3, sw / ratio, sh / ratio);
+  ctx.drawImage(layer, 0, 0, sw, sh, x, y, sw / ratio, sh / ratio);
 }
 
 function drawSlab(slab) {
@@ -844,45 +938,82 @@ function drawSlab(slab) {
   g.restore();
 }
 
+// Paints the sand. Resting sand stays in the image, so only columns where a grain moved are redone.
 function drawSand() {
   const { data } = image;
-  data.fill(0);
-  const paint = (x, y, source, from, light, alpha) => {
-    if (x < 0 || x >= W || y < 0 || y >= H) return;
-    const o = (y * W + x) * 4;
-    if (data[o + 3] > alpha) return;
-    for (let c = 0; c < 3; c++) data[o + c] = source[from + c] + light;
-    data[o + 3] = alpha;
-  };
-  for (let x = 0; x < W; x++) {
-    let y = 0;
-    while (y < H && (front[y * W + x] === EMPTY || (front[y * W + x] === WALL && y < groundAt(x)))) y++;
-    top[x] = y;
+  let from = H, to = 0; // the rows that change
+  for (let n = 0; n < coveredCount; n++) {
+    const i = covered[n], y = (i / W) | 0;
+    pixels[i] = resting[i];
+    if (y < from) from = y;
+    if (y >= to) to = y + 1;
   }
+  coveredCount = 0;
+
+  // 1: the grains in a column changed. 2: only the light on it, because a heap nearby did.
   for (let x = 0; x < W; x++) {
+    if (stale[x] !== 1) continue;
+    let y = 0;
+    for (let i = x; y < H && (front[i] === EMPTY || (front[i] === WALL && y < ground[x])); y++) i += W;
+    if (y === top[x]) continue;
+    from = Math.min(from, y, top[x]);
+    for (let i = x + top[x] * W, k = top[x]; k < y; k++, i += W) pixels[i] = resting[i] = 0;
+    top[x] = y;
+    for (let k = Math.max(0, x - 4); k <= Math.min(W - 1, x + 4); k++) if (!stale[k]) stale[k] = 2;
+  }
+  let highest = H;
+  for (let x = 0; x < W; x++) {
+    if (top[x] < highest) highest = top[x];
+    if (!stale[x]) continue;
     // Light comes from the left: slopes facing it are bright, the others lie in shade.
     const slope = top[Math.max(0, x - 4)] - top[Math.min(W - 1, x + 4)];
-    const facing = clamp(slope * 3.2, -26, 20);
-    for (let y = top[x]; y < H; y++) {
-      const i = y * W + x, depth = y - top[x];
-      if (front[i] === EMPTY || (front[i] === WALL && y < groundAt(x))) continue;
-      paint(x, y, color, i * 3, depth === 0 ? 16 + facing : facing * Math.max(0, 1 - depth / 26) - Math.min(depth * .5, 9), 255);
+    const facing = clamp(slope * 3.2, -26, 20), start = top[x], end = stale[x] === 2 ? Math.min(H, start + 26) : H;
+    for (let y = start, i = start * W + x; y < end; y++, i += W) {
+      if (front[i] === EMPTY || (front[i] === WALL && y < ground[x])) {
+        pixels[i] = resting[i] = 0;
+        continue;
+      }
+      const depth = y - start, o = i * 4, c = i * 3;
+      const light = depth === 0 ? 16 + facing : facing * Math.max(0, 1 - depth / 26) - Math.min(depth * .5, 9);
+      data[o] = color[c] + light;
+      data[o + 1] = color[c + 1] + light;
+      data[o + 2] = color[c + 2] + light;
+      data[o + 3] = 255;
+      resting[i] = pixels[i];
     }
+    if (start < from) from = start;
+    if (end > to) to = end;
+    stale[x] = 0;
   }
-  for (let n = 0; n < fly.count && !reducedMotion; n++) {
-    const x = Math.round(fly.x[n]), y = Math.round(fly.y[n]);
+
+  const paint = (x, y, source, at, light, alpha) => {
+    if (x < 0 || x >= W || y < 0 || y >= H) return;
+    const i = y * W + x, o = i * 4;
+    if (data[o + 3] > alpha) return;
+    if (pixels[i] === resting[i] && coveredCount < covered.length) covered[coveredCount++] = i;
+    data[o] = source[at] + light;
+    data[o + 1] = source[at + 1] + light;
+    data[o + 2] = source[at + 2] + light;
+    data[o + 3] = alpha;
+    if (y < from) from = y;
+    if (y >= to) to = y + 1;
+    if (y < highest) highest = y;
+  };
+  if (!reducedMotion) for (let n = 0; n < fly.count; n++) {
+    const x = Math.round(fly.x[n]), y = Math.round(fly.y[n]), speed = fly.vy[n];
     // Fast grains leave a short streak.
-    const streak = Math.min(4, Math.floor(Math.abs(fly.vy[n]) * .45));
-    for (let k = 1; k <= streak; k++) paint(x, y - k * Math.sign(fly.vy[n]), fly.rgb, n * 3, 0, 150 - k * 30);
+    const streak = Math.min(4, Math.floor(Math.abs(speed) * .45)), back = Math.sign(speed);
+    for (let k = 1; k <= streak; k++) paint(x, y - k * back, fly.rgb, n * 3, 0, 150 - k * 30);
     paint(x, y, fly.rgb, n * 3, 8, 255);
   }
-  for (const { x, y, toX, toY, t, from, pixels } of risers) {
+  for (const { x, y, toX, toY, t, from: at, pixels: source } of risers) {
     const ease = t * t * (3 - 2 * t), swirl = Math.sin(t * 9 + toX) * 6 * (1 - t);
-    paint(Math.round(x + (toX - x) * ease + swirl), Math.round(y + (toY - y) * ease), pixels, from, 20, 255);
+    paint(Math.round(x + (toX - x) * ease + swirl), Math.round(y + (toY - y) * ease), source, at, 20, 255);
   }
-  bufferCtx.putImageData(image, 0, 0);
+  if (to > from) bufferCtx.putImageData(image, 0, 0, 0, from, W, to - from);
+  if (highest >= H) return;
   g.imageSmoothingEnabled = false;
-  g.drawImage(buffer, 0, 0, W * size, H * size);
+  g.drawImage(buffer, 0, highest, W, H - highest, 0, highest * size, W * size, (H - highest) * size);
   g.imageSmoothingEnabled = true;
 }
 
@@ -981,7 +1112,7 @@ hint.addEventListener('animationend', event => {
 
 // Throws one of the objects in FLIGHTS. The bottle pops out of the sand in front of the picture.
 export function launch(shape) {
-  if (!ready) return;
+  if (!ready) { early.add(shape); return; }
   const { wall, inside, from, to, lift, frames, reach, spin } = FLIGHTS[shape];
   const scale = shotScale(), outward = wall ? 1 : -1;
   const x = inside ? Math.round(W / 2) : wall ? W + 40 * scale / size : -40 * scale / size;
@@ -1018,8 +1149,10 @@ function regenerate() {
     current = (current + 1) % PICTURES.length;
   } // otherwise it failed to load, and the current one comes back
   nextPhoto = null;
+  if (slop?.changed) cutOut(slop);
   oldSlop = slop;
   slop = framePicture();
+  slop?.intact.fill(0);
   repair.hidden = true;
   slabs = [];
   rim = [];
@@ -1091,7 +1224,7 @@ document.addEventListener('visibilitychange', onVisibility);
 function maybeUpgradePhoto() {
   const wanted = pictureUrl(current);
   if (wanted.endsWith('-sm.webp')) return;
-  if (nextPhoto && nextPhoto.src.endsWith('-sm.webp')) nextPhoto = null;
+  if (nextPhoto && !waiting && nextPhoto.src.endsWith('-sm.webp')) nextPhoto = null;
   if (photo.naturalWidth && photo.naturalWidth < 1000 && !photo.src.endsWith(wanted)) {
     const full = new Image();
     full.addEventListener('load', () => { photo = full; mountPicture(); }, { once: true });
